@@ -7,6 +7,20 @@ using Ungenuity.Presentation.Services;
 namespace Ungenuity.App.Avalonia.Services;
 
 /// <summary>
+/// Command bytes used by the Unix single-instance control socket.
+/// </summary>
+public static class SingleInstanceCommands
+{
+    public const byte Activate = 0x01;
+    public const byte ToggleMicMute = 0x10;
+    public const byte ToggleSidetone = 0x11;
+    public const byte ToggleEqBypass = 0x12;
+    public const byte ToggleRnNoise = 0x13;
+    public const byte Quit = 0x15;
+    public const byte Ack = 0x06;
+}
+
+/// <summary>
 /// Coordinates single-instance ownership across Windows (named <see cref="Mutex"/> +
 /// <see cref="EventWaitHandle"/>) and Unix/Linux (exclusive lock file + Unix domain socket IPC).
 /// </summary>
@@ -47,7 +61,10 @@ public sealed class SingleInstanceCoordinator : IDisposable
         return new SingleInstanceCoordinator(new UnixIpcSingleInstanceBackend(channelName, baseDirectory));
     }
 
-    public bool TrySignalPrimary(TimeSpan? timeout = null)
+    public bool TrySignalPrimary(TimeSpan? timeout = null) =>
+        TrySendCommand(SingleInstanceCommands.Activate, timeout);
+
+    public bool TrySendCommand(byte command, TimeSpan? timeout = null)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         TimeSpan effectiveTimeout = timeout ?? DefaultSignalTimeout;
@@ -56,19 +73,21 @@ public sealed class SingleInstanceCoordinator : IDisposable
             throw new ArgumentOutOfRangeException(nameof(timeout), "Signal timeout must be positive.");
         }
 
-        return _backend.TrySignalPrimary(effectiveTimeout);
+        return _backend.TrySendCommand(command, effectiveTimeout);
     }
 
-    public void StartListening(IUiDispatcher uiDispatcher, Action onActivateOnUiThread)
+    public void StartListening(IUiDispatcher uiDispatcher, Action onActivateOnUiThread, Action<byte>? onCommandOnUiThread = null)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         ArgumentNullException.ThrowIfNull(uiDispatcher);
         ArgumentNullException.ThrowIfNull(onActivateOnUiThread);
 
-        StartListening(() => uiDispatcher.Invoke(onActivateOnUiThread));
+        StartListening(
+            () => uiDispatcher.Invoke(onActivateOnUiThread),
+            onCommandOnUiThread is null ? null : command => uiDispatcher.Invoke(() => onCommandOnUiThread(command)));
     }
 
-    public void StartListening(Action onActivateRequested)
+    public void StartListening(Action onActivateRequested, Action<byte>? onCommandRequested = null)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         ArgumentNullException.ThrowIfNull(onActivateRequested);
@@ -78,7 +97,7 @@ public sealed class SingleInstanceCoordinator : IDisposable
             return;
         }
 
-        _backend.StartListening(onActivateRequested);
+        _backend.StartListening(onActivateRequested, onCommandRequested);
     }
 
     public void Dispose()
@@ -94,8 +113,8 @@ public sealed class SingleInstanceCoordinator : IDisposable
     private interface ISingleInstanceBackend : IDisposable
     {
         bool IsPrimaryInstance { get; }
-        bool TrySignalPrimary(TimeSpan timeout);
-        void StartListening(Action onActivateRequested);
+        bool TrySendCommand(byte command, TimeSpan timeout);
+        void StartListening(Action onActivateRequested, Action<byte>? onCommandRequested);
     }
 
     [SupportedOSPlatform("windows")]
@@ -180,9 +199,9 @@ public sealed class SingleInstanceCoordinator : IDisposable
 
         public bool IsPrimaryInstance { get; }
 
-        public bool TrySignalPrimary(TimeSpan timeout)
+        public bool TrySendCommand(byte command, TimeSpan timeout)
         {
-            if (Volatile.Read(ref _disposed) != 0)
+            if (Volatile.Read(ref _disposed) != 0 || command != SingleInstanceCommands.Activate)
             {
                 return false;
             }
@@ -192,8 +211,9 @@ public sealed class SingleInstanceCoordinator : IDisposable
             return _ackEvent.WaitOne(timeout);
         }
 
-        public void StartListening(Action onActivateRequested)
+        public void StartListening(Action onActivateRequested, Action<byte>? onCommandRequested)
         {
+            _ = onCommandRequested;
             if (!IsPrimaryInstance || _listenerThread is not null || Volatile.Read(ref _disposed) != 0)
             {
                 return;
@@ -291,9 +311,6 @@ public sealed class SingleInstanceCoordinator : IDisposable
 
     private sealed class UnixIpcSingleInstanceBackend : ISingleInstanceBackend
     {
-        private const byte ActivateRequestByte = 0x01;
-        private const byte ActivateAckByte = 0x06;
-
         private readonly string _lockFilePath;
         private readonly string _socketPath;
         private readonly FileStream? _lockStream;
@@ -347,7 +364,7 @@ public sealed class SingleInstanceCoordinator : IDisposable
 
         public bool IsPrimaryInstance { get; }
 
-        public bool TrySignalPrimary(TimeSpan timeout)
+        public bool TrySendCommand(byte command, TimeSpan timeout)
         {
             if (Volatile.Read(ref _disposed) != 0)
             {
@@ -371,12 +388,12 @@ public sealed class SingleInstanceCoordinator : IDisposable
                     client.SendTimeout = remainingMs;
                     client.Connect(new UnixDomainSocketEndPoint(_socketPath));
 
-                    byte[] request = [ActivateRequestByte];
+                    byte[] request = [command];
                     client.Send(request, SocketFlags.None);
 
                     byte[] ack = new byte[1];
                     int read = client.Receive(ack, SocketFlags.None);
-                    return read == 1 && ack[0] == ActivateAckByte;
+                    return read == 1 && ack[0] == SingleInstanceCommands.Ack;
                 }
                 catch (SocketException)
                 {
@@ -391,7 +408,7 @@ public sealed class SingleInstanceCoordinator : IDisposable
             return false;
         }
 
-        public void StartListening(Action onActivateRequested)
+        public void StartListening(Action onActivateRequested, Action<byte>? onCommandRequested)
         {
             if (!IsPrimaryInstance ||
                 _listenerSocket is null ||
@@ -401,16 +418,17 @@ public sealed class SingleInstanceCoordinator : IDisposable
                 return;
             }
 
-            _acceptTask = Task.Run(() => AcceptLoopAsync(_listenerSocket, onActivateRequested, _cts.Token));
+            _acceptTask = Task.Run(() => AcceptLoopAsync(_listenerSocket, onActivateRequested, onCommandRequested, _cts.Token));
         }
 
         private static async Task AcceptLoopAsync(
             Socket listener,
             Action onActivateRequested,
+            Action<byte>? onCommandRequested,
             CancellationToken cancellationToken)
         {
             byte[] buffer = new byte[1];
-            byte[] ack = [ActivateAckByte];
+            byte[] ack = [SingleInstanceCommands.Ack];
 
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -440,11 +458,19 @@ public sealed class SingleInstanceCoordinator : IDisposable
                         readCts.CancelAfter(TimeSpan.FromMilliseconds(500));
 
                         int read = await client.ReceiveAsync(buffer, SocketFlags.None, readCts.Token).ConfigureAwait(false);
-                        if (read == 1 && buffer[0] == ActivateRequestByte)
+                        if (read == 1)
                         {
+                            byte request = buffer[0];
                             try
                             {
-                                onActivateRequested();
+                                if (request == SingleInstanceCommands.Activate)
+                                {
+                                    onActivateRequested();
+                                }
+                                else if (onCommandRequested is not null)
+                                {
+                                    onCommandRequested(request);
+                                }
                             }
                             catch (Exception ex)
                             {

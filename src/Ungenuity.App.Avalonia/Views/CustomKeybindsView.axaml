@@ -20,12 +20,12 @@
             <TextBlock Classes="secondary-text"
                        Foreground="{DynamicResource TextMuted}"
                        TextWrapping="Wrap"
-                       Text="System-wide custom keyboard and mouse keybinds are supported on Windows only." />
+                       Text="Windows Raw Input keybinds are replaced on Linux by compositor bindings. Point your compositor at these commands while Cloud III S Control is running: hyprx-cloud3s --toggle-mic-mute, --toggle-sidetone, --toggle-eq-bypass, --toggle-rnnoise." />
           </StackPanel>
           <controls:StatusPill Grid.Column="1"
                                Classes="compact"
                                Tone="Muted"
-                               Content="Windows Only" />
+                               Content="CLI on Linux" />
         </Grid>
       </Border>
 

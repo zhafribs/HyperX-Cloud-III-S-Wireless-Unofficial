@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Ungenuity.Core.Capabilities;
 using Ungenuity.Core.Interfaces;
 using Ungenuity.Core.Models;
+using Ungenuity.Core.Models.Shortcuts;
 using Ungenuity.Presentation.Services;
 
 namespace Ungenuity.Presentation.ViewModels;
@@ -138,6 +139,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public CustomKeybindsViewModel CustomKeybinds { get; }
 
     public bool IsShortcutsSupported => Shortcuts.IsSupported;
+
+    /// <summary>
+    /// Runs a Linux compositor/CLI action without depending on Windows keybind bindings.
+    /// </summary>
+    public Task ExecuteShortcutActionAsync(ShortcutAction action) =>
+        _disposed ? Task.CompletedTask : Shortcuts.ExecuteActionAsync(action);
 
     public bool IsShortcutsEnabled
     {

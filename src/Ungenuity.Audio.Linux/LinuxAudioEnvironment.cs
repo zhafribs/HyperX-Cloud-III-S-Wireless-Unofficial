@@ -70,6 +70,7 @@ internal static class LinuxAudioEnvironment
     }
 
     public static string? PactlPath => FindExecutable("pactl", Environment.GetEnvironmentVariable("HYPRX_PACTL"));
+    public static string? ParecPath => FindExecutable("parec", Environment.GetEnvironmentVariable("HYPRX_PAREC"));
     public static string? PipewirePath => FindExecutable("pipewire", Environment.GetEnvironmentVariable("HYPRX_PIPEWIRE"));
 
     public static string? ResolveRnNoisePlugin()

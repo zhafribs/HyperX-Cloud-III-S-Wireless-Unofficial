@@ -285,7 +285,25 @@ public sealed class ShortcutDispatcher : IDisposable
             return;
         }
 
-        switch (e.Action)
+        await ExecuteActionCoreAsync(e.Action).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Executes a shortcut action without requiring a saved Windows keybind. Used by Linux compositor CLI actions.
+    /// </summary>
+    public async Task ExecuteActionAsync(ShortcutAction action)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await ExecuteActionCoreAsync(action).ConfigureAwait(false);
+    }
+
+    private async Task ExecuteActionCoreAsync(ShortcutAction action)
+    {
+        switch (action)
         {
             case ShortcutAction.ToggleMicMute:
                 await ToggleMicMuteAsync().ConfigureAwait(false);

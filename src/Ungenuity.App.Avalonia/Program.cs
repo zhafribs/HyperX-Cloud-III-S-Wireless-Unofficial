@@ -10,6 +10,25 @@ internal static class Program
     {
         AvaloniaCommandLineOptions options = AvaloniaCommandLineOptions.Parse(args);
 
+        if (options.CommandByte.HasValue)
+        {
+            using SingleInstanceCoordinator commandCoordinator = SingleInstanceCoordinator.Acquire();
+            if (commandCoordinator.IsPrimaryInstance)
+            {
+                Console.Error.WriteLine("Cloud III S Control is not running. Launch the app first.");
+                return 1;
+            }
+
+            bool sent = commandCoordinator.TrySendCommand(options.CommandByte.Value, TimeSpan.FromSeconds(2));
+            if (!sent)
+            {
+                Console.Error.WriteLine("Cloud III S Control did not acknowledge the command.");
+                return 1;
+            }
+
+            return 0;
+        }
+
         SingleInstanceCoordinator? singleInstance = null;
         if (!options.ShowDesignGallery)
         {

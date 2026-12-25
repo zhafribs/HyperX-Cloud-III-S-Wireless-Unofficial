@@ -27,6 +27,7 @@ documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
 - Playback and microphone volume, mute and default endpoint discovery through `pactl`
 - 10-band software playback EQ via PipeWire filter chains, with automatic negative preamp headroom
 - Microphone DSP: RNNoise noise suppression, high-pass rumble filter, 3-band voice EQ and mic gain
+- Live microphone peak metering via PipeWire capture (`parec`) while the Microphone tab is open
 - Profiles (`Flat`, `Competitive FPS`, `Music`, `Voice / Calls` + custom) applied on startup and
   headset reconnect
 - Switches the default sink/source to the DSP virtual devices while PC-side effects are active and
@@ -35,19 +36,23 @@ documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
   the app in the background
 - Single-instance window focus, launch on startup (with start-minimized option), diagnostics and
   optional HID packet tracing (`--hid-trace`)
+- Linux compositor/CLI control actions while the app is running:
+  `hyprx-cloud3s --toggle-mic-mute`, `--toggle-sidetone`, `--toggle-eq-bypass`, `--toggle-rnnoise`,
+  `--quit`
 
 ## Current limitations
 
 - **Spatial audio is not available on Linux yet.** DTS Headphone:X and Windows Sonic are Windows-only
   audio effects; the UI reports this when selected and stays in Off mode.
-- **Global custom keybinds are Windows-only.** The Windows Raw Input shortcut backend is retained for
-  Windows builds; on Linux the shortcut service is inactive.
+- **Global custom keybinds are Windows-only.** On Linux, bind your compositor shortcuts to the CLI
+  actions instead (sent to the running app): `hyprx-cloud3s --toggle-mic-mute`, `--toggle-sidetone`,
+  `--toggle-eq-bypass`, `--toggle-rnnoise`, plus `--quit`. The Windows Raw Input shortcut backend is
+  retained for Windows builds; on Linux the shortcut service is inactive.
 - **No firmware updates.** Firmware flashing is deliberately not implemented — a failed update can
   brick the headset. Use a Windows machine with NGENUITY if a firmware update is required.
 - **No Bluetooth control channel.** Keep the headset in 2.4 GHz dongle mode for HID controls and
   PC-side DSP. The USB-C cable is for charging/firmware only.
 - In-app self-updating is disabled on Linux; update through your package manager.
-- Live microphone peak metering is not wired to PipeWire yet (the meter reads 0).
 - HeSuVi `.wav` convolution is not implemented in the Linux PipeWire backend yet.
 
 ## Install on NixOS

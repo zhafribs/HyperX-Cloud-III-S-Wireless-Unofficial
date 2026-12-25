@@ -13,7 +13,9 @@ Forked as **HyperX Cloud III S Wireless - Unofficial** from Ungenuity v2.4.0.
 - **Linux tray behavior:** the tray icon is hidden until a headset connects and appears while connected.
 - **Nix flake, package and NixOS module:** `nix build`, `nix develop`, desktop entry, udev rules, optional `usbcore.quirks=03f0:06be:r,03f0:02cc:r` kernel quirk, `rnnoise-plugin` wiring and wrapper environment.
 - **Graceful SIGTERM/SIGINT handling** so stopping the app restores PipeWire defaults and stops filter chains.
-- **Linux test project** (`tests/Ungenuity.Linux.Tests`) covering PipeWire config generation and `pactl` JSON parsing.
+- **CLI actions over the single-instance socket:** `--toggle-mic-mute`, `--toggle-sidetone`, `--toggle-eq-bypass`, `--toggle-rnnoise` and `--quit` work while the app is running, so compositors can bind them as Linux global shortcuts.
+- **Live microphone peak metering on Linux** using `parec` with the same perceptual meter curve as the Windows backend.
+- **Linux test project** (`tests/Ungenuity.Linux.Tests`) covering PipeWire config generation, `pactl` JSON parsing, mic meter curve and the Unix IPC command channel.
 
 ### Changed
 - Branding/repo presentation focused on the HyperX Cloud III S Wireless - Unofficial fork while retaining upstream drivers and Windows code paths.
@@ -22,9 +24,8 @@ Forked as **HyperX Cloud III S Wireless - Unofficial** from Ungenuity v2.4.0.
 
 ### Known limitations
 - Spatial audio (DTS Headphone:X, Windows Sonic, HeSuVi) is reported unavailable on Linux.
-- Global custom keybinds and in-app updates remain Windows-only; update through NixOS on Linux.
+- Global custom keybinds and in-app updates remain Windows-only; on Linux bind compositor shortcuts to the CLI action flags and update through NixOS.
 - Firmware flashing is intentionally not implemented.
-- Live mic peak metering on Linux is not wired to PipeWire yet.
 
 ## [2.4.0] - 2026-12-24
 

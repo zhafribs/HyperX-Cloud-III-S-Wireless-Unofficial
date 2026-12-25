@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Ungenuity.Core.Interfaces;
@@ -14,10 +15,15 @@ public sealed class LinuxAudioEndpointService : IAudioEndpointService
     private readonly ConcurrentDictionary<string, bool> _captureById = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (float Volume, bool Muted)> _lastKnownStates = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _monitorCts = new();
+    private readonly Lock _micMeterGate = new();
 
     private string _endpointNameToken = "HyperX Cloud III S";
     private Process? _subscribeProcess;
     private Task? _subscribeTask;
+    private Process? _micMeterProcess;
+    private CancellationTokenSource? _micMeterCts;
+    private int _micPeakBits;
+    private long _lastMicFrameTicks;
     private int _disposed;
 
     public LinuxAudioEndpointService()
@@ -129,7 +135,63 @@ public sealed class LinuxAudioEndpointService : IAudioEndpointService
 
     public float GetPeakLevel(string endpointId) => 0.0f;
 
-    public float GetHeadsetMicPeakLevel() => 0.0f;
+    public float GetHeadsetMicPeakLevel()
+    {
+        float level = BitConverter.Int32BitsToSingle(Volatile.Read(ref _micPeakBits));
+        long ageMs = Environment.TickCount64 - Volatile.Read(ref _lastMicFrameTicks);
+        if (ageMs > 120 && level > 0.0f)
+        {
+            level *= 0.72f;
+            if (level < 0.005f)
+            {
+                level = 0.0f;
+            }
+
+            Volatile.Write(ref _micPeakBits, BitConverter.SingleToInt32Bits(level));
+        }
+
+        return Math.Clamp(level, 0.0f, 1.0f);
+    }
+
+    public void StartMicMetering()
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        CancellationTokenSource cts;
+        lock (_micMeterGate)
+        {
+            if (_micMeterCts is not null)
+            {
+                return;
+            }
+
+            cts = new CancellationTokenSource();
+            _micMeterCts = cts;
+        }
+
+        _ = Task.Run(() => RunMicMeterAsync(cts));
+    }
+
+    public void StopMicMetering()
+    {
+        CancellationTokenSource? cts;
+        Process? process;
+        lock (_micMeterGate)
+        {
+            cts = _micMeterCts;
+            _micMeterCts = null;
+            process = _micMeterProcess;
+            _micMeterProcess = null;
+        }
+
+        cts?.Cancel();
+        KillMeterProcess(process);
+        Volatile.Write(ref _micPeakBits, 0);
+        Volatile.Write(ref _lastMicFrameTicks, 0);
+    }
 
     public void Dispose()
     {
@@ -138,6 +200,7 @@ public sealed class LinuxAudioEndpointService : IAudioEndpointService
             return;
         }
 
+        StopMicMetering();
         _monitorCts.Cancel();
         _monitorCts.Dispose();
 
@@ -209,6 +272,149 @@ public sealed class LinuxAudioEndpointService : IAudioEndpointService
             sourcesJson.Contains($"\"name\": \"{endpointId}\"", StringComparison.Ordinal);
         _captureById[endpointId] = foundInSources;
         return foundInSources;
+    }
+
+    private async Task RunMicMeterAsync(CancellationTokenSource cts)
+    {
+        CancellationToken cancellationToken = cts.Token;
+        Process? process = null;
+        try
+        {
+            string? source = await ResolveMeterSourceAsync(cancellationToken).ConfigureAwait(false);
+            string? parecPath = LinuxAudioEnvironment.ParecPath;
+            if (source is null || parecPath is null)
+            {
+                return;
+            }
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = parecPath,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            foreach (string argument in new[]
+            {
+                $"--device={source}",
+                "--format=float32le",
+                "--rate=48000",
+                "--channels=1",
+                "--client-name=HyprX-Meter",
+                "--stream-name=HyprX Mic Meter",
+            })
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+
+            process = Process.Start(startInfo);
+            if (process is null)
+            {
+                return;
+            }
+
+            _ = process.StandardError.ReadToEndAsync(CancellationToken.None);
+            lock (_micMeterGate)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    KillMeterProcess(process);
+                    process = null;
+                    return;
+                }
+
+                _micMeterProcess = process;
+            }
+
+            byte[] buffer = new byte[8192];
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                int bytesRead = await process.StandardOutput.BaseStream
+                    .ReadAsync(buffer.AsMemory(), cancellationToken)
+                    .ConfigureAwait(false);
+                if (bytesRead <= 0)
+                {
+                    break;
+                }
+
+                UpdateMicPeak(buffer.AsSpan(0, bytesRead));
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException)
+        {
+            // Stopped or pipewire restarted; the view model retries on the next meter start.
+        }
+        finally
+        {
+            lock (_micMeterGate)
+            {
+                if (ReferenceEquals(_micMeterCts, cts))
+                {
+                    _micMeterCts = null;
+                }
+
+                if (ReferenceEquals(_micMeterProcess, process))
+                {
+                    _micMeterProcess = null;
+                }
+            }
+
+            KillMeterProcess(process);
+            cts.Dispose();
+        }
+    }
+
+    private async Task<string?> ResolveMeterSourceAsync(CancellationToken cancellationToken)
+    {
+        string? defaultSource = await LinuxPactl.GetDefaultSourceAsync(cancellationToken).ConfigureAwait(false);
+        if (string.Equals(defaultSource, LinuxPipeWireConfigBuilder.MicVirtualSourceName, StringComparison.OrdinalIgnoreCase))
+        {
+            return defaultSource;
+        }
+
+        string sourcesJson = await LinuxPactl.ListSourcesJsonAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<PipeWireEndpoint> sources = PipeWireEndpointParser.Parse(sourcesJson, isCapture: true, defaultSource);
+        PipeWireEndpoint? matched = PipeWireEndpointParser.FindHeadsetEndpoint(sources, _endpointNameToken, isCapture: true);
+        return matched?.Name;
+    }
+
+    private void UpdateMicPeak(ReadOnlySpan<byte> buffer)
+    {
+        float target = LinuxMicLevel.ComputeMeterLevel(buffer);
+        float current = BitConverter.Int32BitsToSingle(Volatile.Read(ref _micPeakBits));
+        float smoothed = target >= current ? target : (current * 0.72f) + (target * 0.28f);
+        if (smoothed < 0.005f)
+        {
+            smoothed = 0.0f;
+        }
+
+        Volatile.Write(ref _micPeakBits, BitConverter.SingleToInt32Bits(Math.Clamp(smoothed, 0.0f, 1.0f)));
+        Volatile.Write(ref _lastMicFrameTicks, Environment.TickCount64);
+    }
+
+    private static void KillMeterProcess(Process? process)
+    {
+        if (process is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            // Already gone.
+        }
+        finally
+        {
+            process.Dispose();
+        }
     }
 
     private void StartMonitor()

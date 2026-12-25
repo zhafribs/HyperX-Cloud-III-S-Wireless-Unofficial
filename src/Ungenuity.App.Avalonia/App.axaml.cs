@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Ungenuity.Core.Models.Shortcuts;
 using Microsoft.Extensions.DependencyInjection;
 using Ungenuity.App.Avalonia.Services;
 using Ungenuity.App.Avalonia.ViewModels;
@@ -131,7 +132,10 @@ public sealed class App : Application
                 desktop.MainWindow = EnsureMainWindowCreated();
             }
 
-            s_singleInstanceCoordinator?.StartListening(_uiDispatcher, BringWindowToFront);
+            s_singleInstanceCoordinator?.StartListening(
+                _uiDispatcher,
+                BringWindowToFront,
+                command => HandleControlCommand(desktop, command));
 
             Dispatcher.UIThread.Post(() => _ = RunPostShowInitializationAsync(), DispatcherPriority.Background);
         }
@@ -210,6 +214,57 @@ public sealed class App : Application
             _mainViewModel.IsStatusBannerError = true;
             _mainViewModel.IsStatusBannerOpen = true;
         });
+    }
+
+    private void HandleControlCommand(IClassicDesktopStyleApplicationLifetime desktop, byte command)
+    {
+        if (_isExiting)
+        {
+            return;
+        }
+
+        switch (command)
+        {
+            case SingleInstanceCommands.Quit:
+                if (_mainWindow is not null)
+                {
+                    _mainWindow.MinimizeToTrayOnClose = false;
+                }
+
+                desktop.Shutdown(0);
+                return;
+
+            case SingleInstanceCommands.ToggleMicMute:
+                _ = ExecuteControlActionAsync(ShortcutAction.ToggleMicMute);
+                return;
+
+            case SingleInstanceCommands.ToggleSidetone:
+                _ = ExecuteControlActionAsync(ShortcutAction.ToggleSidetone);
+                return;
+
+            case SingleInstanceCommands.ToggleEqBypass:
+                _ = ExecuteControlActionAsync(ShortcutAction.ToggleEqBypass);
+                return;
+
+            case SingleInstanceCommands.ToggleRnNoise:
+                _ = ExecuteControlActionAsync(ShortcutAction.ToggleRnNoise);
+                return;
+        }
+    }
+
+    private async Task ExecuteControlActionAsync(ShortcutAction action)
+    {
+        try
+        {
+            if (_mainViewModel is not null && !_isExiting)
+            {
+                await _mainViewModel.ExecuteShortcutActionAsync(action).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            StartupLogger.LogException("ControlCommand", ex);
+        }
     }
 
     private void BringWindowToFront()

@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ungenuity.Audio.Linux\Ungenuity.Audio.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Ungenuity.App.Avalonia\Ungenuity.App.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Ungenuity.Core\Ungenuity.Core.csproj" />
   </ItemGroup>
 
