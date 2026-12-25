@@ -117,8 +117,10 @@ in
     postInstall = ''
       install -Dm444 src/Ungenuity.App.Avalonia/Assets/Icons/ungenuity-256.png \
         "$out/share/icons/hicolor/256x256/apps/hyperx-cloud3s-unofficial.png"
+      # Install under lib/udev/rules.d with an early number so TAG+="uaccess" is
+      # set before 73-seat-late.rules runs the uaccess builtin.
       install -Dm444 linux/70-hyperx-cloud3s.rules \
-        "$out/share/hyperx-cloud3s-unofficial/70-hyperx-cloud3s.rules"
+        "$out/lib/udev/rules.d/70-hyperx-cloud3s.rules"
     '';
 
     postFixup = ''

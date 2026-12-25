@@ -38,7 +38,7 @@ in {
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [cfg.package];
 
-    services.udev.packages = lib.mkIf cfg.installUdevRules [ cfg.package ];
+    services.udev.packages = lib.mkIf cfg.installUdevRules [cfg.package];
 
     boot.kernelParams = lib.optionals cfg.kernelQuirk [
       "usbcore.quirks=03f0:06be:r,03f0:02cc:r"
