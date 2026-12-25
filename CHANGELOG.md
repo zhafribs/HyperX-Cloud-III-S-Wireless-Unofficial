@@ -12,6 +12,7 @@ Forked as **HyperX Cloud III S Wireless - Unofficial** from Ungenuity v2.4.0.
 - **Linux diagnostics:** PipeWire + RNNoise LADSPA availability checks, Linux-specific Settings checklist, and engine-neutral error messages.
 - **Linux tray behavior:** the tray icon is hidden until a headset connects and appears while connected.
 - **Nix flake, package and NixOS module:** `nix build`, `nix develop`, desktop entry, udev rules, optional `usbcore.quirks=03f0:06be:r,03f0:02cc:r` kernel quirk, `rnnoise-plugin` wiring and wrapper environment.
+- **HeSuVi 7.1 HRTF convolution on Linux:** `LinuxPipeWireConfigBuilder` generates an 8-channel 7.1 virtual sink with PipeWire `convolver` nodes fed by a 14-channel HeSuVi `hrir.wav`, mixing to stereo with the playback EQ applied afterwards; DTS Headphone:X and Windows Sonic remain Windows-only.
 - **Graceful SIGTERM/SIGINT handling** so stopping the app restores PipeWire defaults and stops filter chains.
 - **CLI actions over the single-instance socket:** `--toggle-mic-mute`, `--toggle-sidetone`, `--toggle-eq-bypass`, `--toggle-rnnoise` and `--quit` work while the app is running, so compositors can bind them as Linux global shortcuts.
 - **Live microphone peak metering on Linux** using `parec` with the same perceptual meter curve as the Windows backend.
@@ -23,7 +24,7 @@ Forked as **HyperX Cloud III S Wireless - Unofficial** from Ungenuity v2.4.0.
 - Linux hardware playback and capture run through the PipeWire backend while the upstream Windows Equalizer APO/NAudio path is unchanged.
 
 ### Known limitations
-- Spatial audio (DTS Headphone:X, Windows Sonic, HeSuVi) is reported unavailable on Linux.
+- DTS Headphone:X and Windows Sonic are Windows-only; HeSuVi works on Linux with a user-supplied 14-channel HeSuVi `hrir.wav`.
 - Global custom keybinds and in-app updates remain Windows-only; on Linux bind compositor shortcuts to the CLI action flags and update through NixOS.
 - Firmware flashing is intentionally not implemented.
 

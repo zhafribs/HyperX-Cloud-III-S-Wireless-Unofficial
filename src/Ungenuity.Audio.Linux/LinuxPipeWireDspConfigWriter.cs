@@ -163,10 +163,6 @@ public sealed class LinuxPipeWireDspConfigWriter : IDspConfigWriter, IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
-        // Linux spatial virtualization is not implemented yet; EQ still applies.
-        _ = spatialMode;
-        _ = heSuViWavPath;
-
         string? targetSink = await ResolveTargetAsync(
             _playbackEndpoint?.Id,
             _audioTarget.EndpointNameToken,

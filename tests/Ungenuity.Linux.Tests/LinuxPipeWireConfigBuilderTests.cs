@@ -71,6 +71,94 @@ public sealed class LinuxPipeWireConfigBuilderTests
     }
 
     [Fact]
+    public void BuildPlaybackConfig_HeSuViWithFlatEqStillBuildsConvolverConfig()
+    {
+        string wavPath = Path.Combine(Path.GetTempPath(), $"hyprx-hesuvi-{Guid.NewGuid():N}.wav");
+        File.WriteAllBytes(wavPath, []);
+        try
+        {
+            string? config = LinuxPipeWireConfigBuilder.BuildPlaybackConfig(
+                EqProfile.CreateFlat(),
+                "alsa_output.headset",
+                SpatialMode.HeSuVi,
+                wavPath);
+
+            Assert.NotNull(config);
+            Assert.Contains("label = convolver", config);
+            Assert.Contains("channel = 0", config);
+            Assert.Contains("channel = 13", config);
+            Assert.Contains("name = convFL_L", config);
+            Assert.Contains("name = convLFE_R", config);
+            Assert.Contains("audio.channels = 8", config);
+            Assert.Contains("audio.position = [ FL FR FC LFE RL RR SL SR ]", config);
+            Assert.Contains("inputs = [ \"copyFL:In\" \"copyFR:In\" \"copyFC:In\" \"copyLFE:In\" \"copyRL:In\" \"copyRR:In\" \"copySL:In\" \"copySR:In\" ]", config);
+            Assert.Contains("outputs = [ \"mixL:Out\" \"mixR:Out\" ]", config);
+            Assert.Contains("target.object = \"alsa_output.headset\"", config);
+            Assert.DoesNotContain("postPre", config);
+        }
+        finally
+        {
+            File.Delete(wavPath);
+        }
+    }
+
+    [Fact]
+    public void BuildPlaybackConfig_HeSuViWithEqAddsPostSpatialStereoEq()
+    {
+        string wavPath = Path.Combine(Path.GetTempPath(), $"hyprx-hesuvi-{Guid.NewGuid():N}.wav");
+        File.WriteAllBytes(wavPath, []);
+        try
+        {
+            var bands = EqProfile.DefaultBandFrequenciesHz
+                .Select((freq, i) => new EqBand(freq, i == 0 ? 3.0 : 0.0))
+                .ToArray();
+            var eq = new EqProfile("Test", PreampDb: 0.5, Bands: bands);
+
+            string? config = LinuxPipeWireConfigBuilder.BuildPlaybackConfig(eq, "sink", SpatialMode.HeSuVi, wavPath);
+
+            Assert.NotNull(config);
+            Assert.Contains("name = postPreL", config);
+            Assert.Contains("name = postPreR", config);
+            Assert.Contains("name = postBand0L", config);
+            Assert.Contains("name = postBand0R", config);
+            Assert.Contains("output = \"mixL:Out\" input = \"postPreL:In\"", config);
+            Assert.Contains("output = \"mixR:Out\" input = \"postPreR:In\"", config);
+            Assert.Contains("outputs = [ \"postBand0L:Out\" \"postBand0R:Out\" ]", config);
+        }
+        finally
+        {
+            File.Delete(wavPath);
+        }
+    }
+
+    [Fact]
+    public void BuildPlaybackConfig_HeSuViMissingFileThrows()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            LinuxPipeWireConfigBuilder.BuildPlaybackConfig(
+                EqProfile.CreateFlat(),
+                "sink",
+                SpatialMode.HeSuVi,
+                "/does/not/exist/hrir.wav"));
+        Assert.Contains("HeSuVi impulse file was not found", ex.Message);
+    }
+
+    [Fact]
+    public void BuildPlaybackConfig_HeSuViWithoutPathFallsBackToNormalEq()
+    {
+        var bands = EqProfile.DefaultBandFrequenciesHz
+            .Select((freq, i) => new EqBand(freq, i == 0 ? 3.0 : 0.0))
+            .ToArray();
+        var eq = new EqProfile("Test", PreampDb: 0.0, Bands: bands);
+
+        string? config = LinuxPipeWireConfigBuilder.BuildPlaybackConfig(eq, "sink", SpatialMode.HeSuVi, null);
+
+        Assert.NotNull(config);
+        Assert.DoesNotContain("label = convolver", config);
+        Assert.Contains("label = bq_peaking", config);
+    }
+
+    [Fact]
     public void BuildMicConfig_ReturnsNullForDefaultSettings()
     {
         Assert.Null(LinuxPipeWireConfigBuilder.BuildMicConfig(

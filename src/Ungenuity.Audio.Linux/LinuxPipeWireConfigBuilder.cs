@@ -42,6 +42,12 @@ public static class LinuxPipeWireConfigBuilder
         double effectivePreampDb = eqProfile.PreampDb - maxPositiveBandDb;
         bool hasPreamp = Math.Abs(effectivePreampDb) >= ZeroEpsilon;
         bool hasBands = eqProfile.Bands.Any(b => Math.Abs(b.GainDb) >= ZeroEpsilon);
+        bool useHeSuVi = spatialMode == SpatialMode.HeSuVi && !string.IsNullOrWhiteSpace(heSuViWavPath);
+
+        if (useHeSuVi)
+        {
+            return BuildHeSuViPlaybackConfig(eqProfile, targetSinkName, heSuViWavPath!.Trim(), effectivePreampDb, hasPreamp, hasBands);
+        }
 
         if (!hasPreamp && !hasBands)
         {
@@ -239,16 +245,188 @@ public static class LinuxPipeWireConfigBuilder
             ]);
     }
 
+    private static string BuildHeSuViPlaybackConfig(
+        EqProfile eqProfile,
+        string targetSinkName,
+        string heSuViWavPath,
+        double effectivePreampDb,
+        bool hasPreamp,
+        bool hasBands)
+    {
+        string fullWavPath = Path.GetFullPath(heSuViWavPath);
+        if (!File.Exists(fullWavPath))
+        {
+            throw new InvalidOperationException(
+                $"HeSuVi impulse file was not found: {fullWavPath}. " +
+                "Choose a 14-channel HeSuVi hrir.wav (not the *-.wav variants).");
+        }
+
+        var nodes = new List<string>
+        {
+            "          { type = builtin label = copy name = copyFL }",
+            "          { type = builtin label = copy name = copyFR }",
+            "          { type = builtin label = copy name = copyFC }",
+            "          { type = builtin label = copy name = copyLFE }",
+            "          { type = builtin label = copy name = copyRL }",
+            "          { type = builtin label = copy name = copyRR }",
+            "          { type = builtin label = copy name = copySL }",
+            "          { type = builtin label = copy name = copySR }",
+        };
+
+        // 14-channel HeSuVi HRIR layout, matching PipeWire's sink-virtual-surround-7.1-hesuvi.conf.
+        (string Name, int Channel)[] convolvers =
+        [
+            ("convFL_L", 0),
+            ("convFL_R", 1),
+            ("convSL_L", 2),
+            ("convSL_R", 3),
+            ("convRL_L", 4),
+            ("convRL_R", 5),
+            ("convFC_L", 6),
+            ("convFR_R", 7),
+            ("convFR_L", 8),
+            ("convSR_R", 9),
+            ("convSR_L", 10),
+            ("convRR_R", 11),
+            ("convRR_L", 12),
+            ("convFC_R", 13),
+            ("convLFE_L", 6),
+            ("convLFE_R", 13),
+        ];
+
+        string escapedWavPath = Escape(fullWavPath);
+        foreach ((string name, int channel) in convolvers)
+        {
+            nodes.Add(
+                $"          {{ type = builtin label = convolver name = {name} config = {{ filename = \"{escapedWavPath}\" channel = {channel} }} }}");
+        }
+
+        nodes.Add("          { type = builtin label = mixer name = mixL }");
+        nodes.Add("          { type = builtin label = mixer name = mixR }");
+
+        var links = new List<string>
+        {
+            "            { output = \"copyFL:Out\" input = \"convFL_L:In\" }",
+            "            { output = \"copyFL:Out\" input = \"convFL_R:In\" }",
+            "            { output = \"copySL:Out\" input = \"convSL_L:In\" }",
+            "            { output = \"copySL:Out\" input = \"convSL_R:In\" }",
+            "            { output = \"copyRL:Out\" input = \"convRL_L:In\" }",
+            "            { output = \"copyRL:Out\" input = \"convRL_R:In\" }",
+            "            { output = \"copyFC:Out\" input = \"convFC_L:In\" }",
+            "            { output = \"copyFR:Out\" input = \"convFR_R:In\" }",
+            "            { output = \"copyFR:Out\" input = \"convFR_L:In\" }",
+            "            { output = \"copySR:Out\" input = \"convSR_R:In\" }",
+            "            { output = \"copySR:Out\" input = \"convSR_L:In\" }",
+            "            { output = \"copyRR:Out\" input = \"convRR_R:In\" }",
+            "            { output = \"copyRR:Out\" input = \"convRR_L:In\" }",
+            "            { output = \"copyFC:Out\" input = \"convFC_R:In\" }",
+            "            { output = \"copyLFE:Out\" input = \"convLFE_L:In\" }",
+            "            { output = \"copyLFE:Out\" input = \"convLFE_R:In\" }",
+            "            { output = \"convFL_L:Out\" input = \"mixL:In 1\" }",
+            "            { output = \"convFL_R:Out\" input = \"mixR:In 1\" }",
+            "            { output = \"convSL_L:Out\" input = \"mixL:In 2\" }",
+            "            { output = \"convSL_R:Out\" input = \"mixR:In 2\" }",
+            "            { output = \"convRL_L:Out\" input = \"mixL:In 3\" }",
+            "            { output = \"convRL_R:Out\" input = \"mixR:In 3\" }",
+            "            { output = \"convFC_L:Out\" input = \"mixL:In 4\" }",
+            "            { output = \"convFC_R:Out\" input = \"mixR:In 4\" }",
+            "            { output = \"convFR_R:Out\" input = \"mixR:In 5\" }",
+            "            { output = \"convFR_L:Out\" input = \"mixL:In 5\" }",
+            "            { output = \"convSR_R:Out\" input = \"mixR:In 6\" }",
+            "            { output = \"convSR_L:Out\" input = \"mixL:In 6\" }",
+            "            { output = \"convRR_R:Out\" input = \"mixR:In 7\" }",
+            "            { output = \"convRR_L:Out\" input = \"mixL:In 7\" }",
+            "            { output = \"convLFE_R:Out\" input = \"mixR:In 8\" }",
+            "            { output = \"convLFE_L:Out\" input = \"mixL:In 8\" }",
+        };
+
+        string outLeft = AppendPostSpatialEq(eqProfile, nodes, links, "L", "mixL:Out", effectivePreampDb, hasPreamp);
+        string outRight = AppendPostSpatialEq(eqProfile, nodes, links, "R", "mixR:Out", effectivePreampDb, hasPreamp);
+
+        return BuildServerConfig(
+            description: "HyperX Cloud III S HeSuVi 7.1 Surround (HyprX)",
+            mediaName: "HyperX Cloud III S HeSuVi 7.1 Surround",
+            nodes: nodes,
+            links: links,
+            audioChannels: null,
+            audioPosition: null,
+            rate: null,
+            captureProps:
+            [
+                $"node.name = \"{PlaybackVirtualSinkName}\"",
+                "media.class = \"Audio/Sink\"",
+                "audio.channels = 8",
+                "audio.position = [ FL FR FC LFE RL RR SL SR ]",
+            ],
+            playbackProps:
+            [
+                $"node.name = \"{PlaybackVirtualOutputName}\"",
+                "node.passive = true",
+                "audio.channels = 2",
+                "audio.position = [ FL FR ]",
+                $"target.object = \"{Escape(targetSinkName)}\"",
+            ],
+            graphInputs: ["copyFL:In", "copyFR:In", "copyFC:In", "copyLFE:In", "copyRL:In", "copyRR:In", "copySL:In", "copySR:In"],
+            graphOutputs: [outLeft, outRight]);
+    }
+
+    private static string AppendPostSpatialEq(
+        EqProfile eqProfile,
+        List<string> nodes,
+        List<string> links,
+        string channelSuffix,
+        string startPort,
+        double effectivePreampDb,
+        bool hasPreamp)
+    {
+        string previousPort = startPort;
+        string? lastNodeName = null;
+
+        void Append(string nodeName, string nodeDefinition)
+        {
+            nodes.Add(nodeDefinition);
+            links.Add($"            {{ output = \"{previousPort}\" input = \"{nodeName}:In\" }}");
+            previousPort = $"{nodeName}:Out";
+            lastNodeName = nodeName;
+        }
+
+        if (hasPreamp)
+        {
+            double mult = Math.Pow(10.0, effectivePreampDb / 20.0);
+            Append(
+                $"postPre{channelSuffix}",
+                $"          {{ type = builtin name = postPre{channelSuffix} label = linear control = {{ \"Mult\" = {F(effectivePreampDb, mult)} \"Add\" = 0.0 }} }}");
+        }
+
+        for (int i = 0; i < eqProfile.Bands.Count; i++)
+        {
+            EqBand band = eqProfile.Bands[i];
+            if (Math.Abs(band.GainDb) < ZeroEpsilon)
+            {
+                continue;
+            }
+
+            string nodeName = $"postBand{i}{channelSuffix}";
+            Append(
+                nodeName,
+                $"          {{ type = builtin name = {nodeName} label = bq_peaking control = {{ \"Freq\" = {F(band.FrequencyHz)} \"Q\" = {F(PlaybackQ)} \"Gain\" = {F(band.GainDb)} }} }}");
+        }
+
+        return lastNodeName is null ? startPort : $"{lastNodeName}:Out";
+    }
+
     private static string BuildServerConfig(
         string description,
         string mediaName,
         IReadOnlyList<string> nodes,
         IReadOnlyList<string> links,
-        int audioChannels,
-        string audioPosition,
+        int? audioChannels,
+        string? audioPosition,
         int? rate,
         IReadOnlyList<string> captureProps,
-        IReadOnlyList<string> playbackProps)
+        IReadOnlyList<string> playbackProps,
+        IReadOnlyList<string>? graphInputs = null,
+        IReadOnlyList<string>? graphOutputs = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("# Generated by HyperX Cloud III S Wireless - Unofficial. Do not edit.");
@@ -281,8 +459,22 @@ public static class LinuxPipeWireConfigBuilder
         }
 
         sb.AppendLine("      }");
-        sb.AppendLine($"      audio.channels = {audioChannels}");
-        sb.AppendLine($"      audio.position = {audioPosition}");
+        if (graphInputs is { Count: > 0 })
+        {
+            sb.AppendLine($"      inputs = [ {string.Join(" ", graphInputs.Select(p => $"\"{p}\""))} ]");
+        }
+
+        if (graphOutputs is { Count: > 0 })
+        {
+            sb.AppendLine($"      outputs = [ {string.Join(" ", graphOutputs.Select(p => $"\"{p}\""))} ]");
+        }
+
+        if (audioChannels.HasValue && !string.IsNullOrWhiteSpace(audioPosition))
+        {
+            sb.AppendLine($"      audio.channels = {audioChannels.Value}");
+            sb.AppendLine($"      audio.position = {audioPosition}");
+        }
+
         if (rate.HasValue)
         {
             sb.AppendLine($"      audio.rate = {rate.Value}");

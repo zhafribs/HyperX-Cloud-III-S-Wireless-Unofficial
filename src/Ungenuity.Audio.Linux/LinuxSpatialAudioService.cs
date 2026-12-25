@@ -4,14 +4,15 @@ using Ungenuity.Core.Models;
 namespace Ungenuity.Audio.Linux;
 
 /// <summary>
-/// Spatial audio on Linux is not available yet. Windows Sonic / DTS Headphone:X are OS-level
-/// Windows audio effects and have no Linux equivalent in this backend.
+/// Spatial audio on Linux supports custom HeSuVi convolution through the PipeWire backend.
+/// DTS Headphone:X and Windows Sonic are Windows-only OS effects.
 /// </summary>
 public sealed class LinuxSpatialAudioService : ISpatialAudioService
 {
     private const string UnsupportedMessage =
-        "Spatial virtualization (DTS Headphone:X / Windows Sonic) is Windows-only. " +
-        "The Linux backend currently keeps spatial audio Off.";
+        "DTS Headphone:X and Windows Sonic are Windows-only. On Linux choose HeSuVi and select a 14-channel HeSuVi hrir.wav.";
+
+    private int _activeMode = (int)SpatialMode.Off;
 
     public void SetAudioTarget(HeadsetAudioTarget audioTarget)
     {
@@ -23,17 +24,19 @@ public sealed class LinuxSpatialAudioService : ISpatialAudioService
     }
 
     public Task<SpatialMode> GetActiveModeAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(SpatialMode.Off);
+        Task.FromResult((SpatialMode)Volatile.Read(ref _activeMode));
 
     public Task<SpatialSwitchResult> SetModeAsync(SpatialMode mode, CancellationToken cancellationToken = default)
     {
-        SpatialSwitchResult result = mode == SpatialMode.Off
-            ? new SpatialSwitchResult(Succeeded: true, RequestedMode: SpatialMode.Off)
-            : new SpatialSwitchResult(Succeeded: false, RequestedMode: mode, ErrorMessage: UnsupportedMessage);
+        if (mode is SpatialMode.Off or SpatialMode.HeSuVi)
+        {
+            Volatile.Write(ref _activeMode, (int)mode);
+            return Task.FromResult(new SpatialSwitchResult(Succeeded: true, RequestedMode: mode));
+        }
 
-        return Task.FromResult(result);
+        return Task.FromResult(new SpatialSwitchResult(Succeeded: false, RequestedMode: mode, ErrorMessage: UnsupportedMessage));
     }
 
     public Task<IReadOnlyList<SpatialMode>> GetAvailableModesAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<SpatialMode>>([SpatialMode.Off]);
+        Task.FromResult<IReadOnlyList<SpatialMode>>([SpatialMode.Off, SpatialMode.HeSuVi]);
 }

@@ -22,7 +22,7 @@
         <StackPanel Spacing="16">
           <TextBlock Classes="secondary-text"
                      TextWrapping="Wrap"
-                     Text="Select how spatial virtualization renders surround positioning for your headset. Windows Sonic and DTS Headphone:X are Windows-only; the Linux backend currently stays Off." />
+                     Text="Select how spatial virtualization renders surround positioning for your headset. DTS Headphone:X and Windows Sonic are Windows-only. On Linux, choose HeSuVi and pick a 14-channel HeSuVi hrir.wav (not the *-.wav variants)." />
 
           <!-- >= 46px SegmentedModePill -->
           <controls:SegmentedModePill SelectedIndex="{Binding SpatialAudio.SelectedModeIndex, Mode=TwoWay}">
@@ -146,10 +146,10 @@
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Classes="label-text"
                            Foreground="{DynamicResource StatusWarning}"
-                           Text="Equalizer APO Prerequisite Inactive" />
+                           Text="Equalizer APO / PipeWire Prerequisite Inactive" />
                 <TextBlock Classes="secondary-text"
                            TextWrapping="Wrap"
-                           Text="HeSuVi convolution requires Equalizer APO and active Ungenuity playback includes in config.txt." />
+                           Text="HeSuVi convolution requires the platform PC DSP engine (Equalizer APO on Windows, PipeWire on Linux) to be active." />
               </StackPanel>
               <Button Grid.Column="2"
                       Classes="secondary compact"

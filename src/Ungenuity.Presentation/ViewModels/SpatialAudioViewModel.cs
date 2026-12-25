@@ -54,7 +54,7 @@ public sealed partial class SpatialAudioViewModel : ObservableObject
         SpatialMode.Off => "Direct Stereo",
         SpatialMode.DtsHeadphoneX => "Windows Spatial",
         SpatialMode.WindowsSonic => "Windows Spatial",
-        SpatialMode.HeSuVi => "Equalizer APO",
+        SpatialMode.HeSuVi => "PC Convolution",
         _ => "System",
     };
 
@@ -63,7 +63,7 @@ public sealed partial class SpatialAudioViewModel : ObservableObject
         SpatialMode.Off => "Direct stereo playback with zero spatial virtualization.",
         SpatialMode.DtsHeadphoneX => "Hardware-licensed DTS Headphone:X 3D surround positioning.",
         SpatialMode.WindowsSonic => "Built-in Windows Sonic spatial audio virtualization.",
-        SpatialMode.HeSuVi => "Custom Equalizer APO 7.1 HRTF impulse convolution.",
+        SpatialMode.HeSuVi => "Custom PC-side 7.1 HRTF impulse convolution.",
         _ => string.Empty,
     };
 
@@ -72,7 +72,7 @@ public sealed partial class SpatialAudioViewModel : ObservableObject
         SpatialMode.Off => "Plays native stereo audio straight to your headset without virtualization or HRTF processing. Best for music listening and neutral monitoring.",
         SpatialMode.DtsHeadphoneX => "Activates the hardware-licensed DTS Headphone:X spatial engine via Windows Spatial Sound for accurate 3D directional audio in games.",
         SpatialMode.WindowsSonic => "Enables Microsoft's built-in Windows Sonic spatializer for virtual 7.1 surround positioning without requiring an external license.",
-        SpatialMode.HeSuVi => "Routes playback through a custom binaural .wav impulse response in Equalizer APO while keeping Windows Spatial Sound set to Off.",
+        SpatialMode.HeSuVi => "Routes playback through a custom binaural .wav impulse response (Equalizer APO on Windows, PipeWire on Linux).",
         _ => string.Empty,
     };
 
@@ -126,7 +126,7 @@ public sealed partial class SpatialAudioViewModel : ObservableObject
         SpatialMode.DtsHeadphoneX => "Hardware-licensed DTS Headphone:X 3D surround positioning.",
         SpatialMode.WindowsSonic => "Built-in Windows Sonic spatial audio virtualization.",
         SpatialMode.HeSuVi => string.IsNullOrWhiteSpace(HeSuViWavPath)
-            ? "Custom Equalizer APO HRTF convolution (configure .wav in Spatial Audio)."
+            ? "Custom PC-side HRTF convolution (configure .wav in Spatial Audio)."
             : $"HeSuVi HRTF convolution active ({Path.GetFileName(HeSuViWavPath)}).",
         _ => string.Empty,
     };
@@ -171,7 +171,7 @@ public sealed partial class SpatialAudioViewModel : ObservableObject
         StatusTitle = "Spatial Audio Active";
         StatusMessage = result.RequestedMode == SpatialMode.HeSuVi
             ? string.IsNullOrWhiteSpace(HeSuViWavPath)
-                ? "Windows Spatial Sound set to Off; select a HeSuVi .wav file to enable HRTF convolution."
+                ? "Select a 14-channel HeSuVi hrir.wav to enable HRTF convolution."
                 : $"HeSuVi HRTF convolution active: {HeSuViWavPath}"
             : $"Spatial mode switched to {FormatModeName(result.RequestedMode)}.";
     }

@@ -42,8 +42,12 @@ documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
 
 ## Current limitations
 
-- **Spatial audio is not available on Linux yet.** DTS Headphone:X and Windows Sonic are Windows-only
-  audio effects; the UI reports this when selected and stays in Off mode.
+- **Spatial audio:** **HeSuVi** works on Linux through PipeWire convolution when you select a
+  14-channel HeSuVi `hrir.wav` in the Spatial Audio tab (the `.wav` is not bundled; use one from your
+  HeSuVi installation). DTS Headphone:X and Windows Sonic remain Windows-only; selecting them on
+  Linux shows a warning.
+- **HeSuVi files are not bundled.** Use a 14-channel `hrir.wav` (not the `*-.wav` variants) from your
+  HeSuVi installation.
 - **Global custom keybinds are Windows-only.** On Linux, bind your compositor shortcuts to the CLI
   actions instead (sent to the running app): `hyprx-cloud3s --toggle-mic-mute`, `--toggle-sidetone`,
   `--toggle-eq-bypass`, `--toggle-rnnoise`, plus `--quit`. The Windows Raw Input shortcut backend is
@@ -53,7 +57,6 @@ documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
 - **No Bluetooth control channel.** Keep the headset in 2.4 GHz dongle mode for HID controls and
   PC-side DSP. The USB-C cable is for charging/firmware only.
 - In-app self-updating is disabled on Linux; update through your package manager.
-- HeSuVi `.wav` convolution is not implemented in the Linux PipeWire backend yet.
 
 ## Install on NixOS
 
@@ -124,7 +127,7 @@ Linux-specific code lives in `src/Ungenuity.Audio.Linux`:
   and microphone DSP
 - `LinuxPipeWireDspConfigWriter` — owns the `pipewire -c <config>` helper processes, switches the
   default sink/source to virtual nodes and restores them on exit
-- `LinuxSpatialAudioService` — reports spatial virtualization as unavailable for now
+- `LinuxSpatialAudioService` — tracks Off/HeSuVi mode and rejects Windows-only DTS/Sonic modes
 - `LinuxAudioPrerequisitesChecker` — diagnostics for PipeWire and RNNoise plugin availability
 
 The Linux test project uses no headset or audio server: config generation and `pactl` JSON parsing are
