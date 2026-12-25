@@ -64,4 +64,27 @@ public sealed class LinuxDefaultsTests
 
         Assert.Equal(Path.Combine(home, ".local/share/hyperx-cloud3s/hrir/dtshx.wav"), resolved);
     }
+
+    [Fact]
+    public void ResolveHeSuViWavPath_FallsBackToBundledHrirFromEnvDirectory()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"hyprx-hrir-{Guid.NewGuid():N}");
+        string fileName = $"test-hrir-{Guid.NewGuid():N}.wav";
+        Directory.CreateDirectory(tempDir);
+        File.WriteAllBytes(Path.Combine(tempDir, fileName), []);
+        string? previous = Environment.GetEnvironmentVariable("HYPRX_HRIR_DIR");
+        try
+        {
+            Environment.SetEnvironmentVariable("HYPRX_HRIR_DIR", tempDir);
+            string resolved = LinuxPipeWireConfigBuilder.ResolveHeSuViWavPath(
+                $"~/.local/share/hyperx-cloud3s/hrir/{fileName}");
+
+            Assert.Equal(Path.GetFullPath(Path.Combine(tempDir, fileName)), resolved);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("HYPRX_HRIR_DIR", previous);
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }

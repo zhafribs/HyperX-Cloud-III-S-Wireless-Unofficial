@@ -32,9 +32,10 @@ documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
   headset reconnect
 - Linux default profiles: `Flat` and `Competitive FPS` use HeSuVi with
   `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`, auto power-off Never, voice prompts on and
-  hardware EQ on, with `Competitive FPS` active by default. If the HRIR file is absent the speaker
-  path falls back to normal stereo/EQ instead of failing. Place a 14-channel HeSuVi `hrir.wav`
-  there (or pick another file in Spatial Audio) to activate convolution.
+  hardware EQ on, with `Competitive FPS` active by default. A bundled 14-channel `dtshx.wav`
+  (`hrir/dtshx.wav`) is installed by the Nix package and used automatically when the local file is
+  missing; otherwise the speaker path falls back to normal stereo/EQ instead of failing. You can
+  still pick another 14-channel HeSuVi `hrir.wav` in Spatial Audio.
 - Switches the default sink/source to the DSP virtual devices while PC-side effects are active and
   restores them when disabled or when the app exits cleanly
 - System tray icon that appears **only while the headset is connected**; closing the window keeps
@@ -47,12 +48,12 @@ documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
 
 ## Current limitations
 
-- **Spatial audio:** **HeSuVi** works on Linux through PipeWire convolution when you select a
-  14-channel HeSuVi `hrir.wav` in the Spatial Audio tab (the `.wav` is not bundled; use one from your
-  HeSuVi installation). DTS Headphone:X and Windows Sonic remain Windows-only; selecting them on
+- **Spatial audio:** **HeSuVi** works on Linux through PipeWire convolution. The Nix package bundles
+  a 14-channel `hrir/dtshx.wav` used by default; you can still choose another HeSuVi `hrir.wav` in
+  the Spatial Audio tab. DTS Headphone:X and Windows Sonic remain Windows-only; selecting them on
   Linux shows a warning.
-- **HeSuVi files are not bundled.** Use a 14-channel `hrir.wav` (not the `*-.wav` variants) from your
-  HeSuVi installation.
+- **Bundled HRIR:** `hrir/dtshx.wav` comes from the official HeSuVi 2.0.0.1 release and is included
+  as a backup for the default profile; check HeSuVi's asset terms before redistributing it.
 - **Global custom keybinds are Windows-only.** On Linux, bind your compositor shortcuts to the CLI
   actions instead (sent to the running app): `hyprx-cloud3s --toggle-mic-mute`, `--toggle-sidetone`,
   `--toggle-eq-bypass`, `--toggle-rnnoise`, plus `--quit`. The Windows Raw Input shortcut backend is

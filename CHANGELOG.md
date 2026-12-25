@@ -16,7 +16,7 @@ Forked as **HyperX Cloud III S Wireless - Unofficial** from Ungenuity v2.4.0.
 - **Graceful SIGTERM/SIGINT handling** so stopping the app restores PipeWire defaults and stops filter chains.
 - **CLI actions over the single-instance socket:** `--toggle-mic-mute`, `--toggle-sidetone`, `--toggle-eq-bypass`, `--toggle-rnnoise` and `--quit` work while the app is running, so compositors can bind them as Linux global shortcuts.
 - **Live microphone peak metering on Linux** using `parec` with the same perceptual meter curve as the Windows backend.
-- **Linux default profiles updated:** `Flat` and `Competitive FPS` use HeSuVi with the portable path `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`, auto power-off Never (`0`), voice prompts on and hardware EQ on; `Competitive FPS` uses neutral mic EQ and is seeded as the active profile. Missing HRIR files fall back to normal stereo/EQ instead of erroring.
+- **Linux default profiles updated:** `Flat` and `Competitive FPS` use HeSuVi with the portable path `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`, auto power-off Never (`0`), voice prompts on and hardware EQ on; `Competitive FPS` uses neutral mic EQ and is seeded as the active profile. A bundled 14-channel `hrir/dtshx.wav` is installed by the Nix package and used automatically when the local file is missing; otherwise the path falls back to normal stereo/EQ.
 - **Linux test project** (`tests/Ungenuity.Linux.Tests`) covering PipeWire config generation, `pactl` JSON parsing, mic meter curve, Unix IPC commands, HeSuVi graph generation and the Linux default profile seed.
 
 ### Changed

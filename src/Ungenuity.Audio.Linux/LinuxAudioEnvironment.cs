@@ -73,6 +73,37 @@ internal static class LinuxAudioEnvironment
     public static string? ParecPath => FindExecutable("parec", Environment.GetEnvironmentVariable("HYPRX_PAREC"));
     public static string? PipewirePath => FindExecutable("pipewire", Environment.GetEnvironmentVariable("HYPRX_PIPEWIRE"));
 
+    public static string? ResolveBundledHrirPath(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return null;
+        }
+
+        var directories = new List<string>();
+        string? envDir = Environment.GetEnvironmentVariable("HYPRX_HRIR_DIR");
+        if (!string.IsNullOrWhiteSpace(envDir))
+        {
+            directories.Add(envDir.Trim());
+        }
+
+        string baseDirectory = AppContext.BaseDirectory;
+        directories.Add(Path.Combine(baseDirectory, "hrir"));
+        directories.Add(Path.GetFullPath(Path.Combine(baseDirectory, "..", "..", "share", "hyperx-cloud3s", "hrir")));
+        directories.Add(Path.Combine(baseDirectory, "share", "hyperx-cloud3s", "hrir"));
+
+        foreach (string directory in directories)
+        {
+            string candidate = Path.Combine(directory, Path.GetFileName(fileName));
+            if (File.Exists(candidate))
+            {
+                return Path.GetFullPath(candidate);
+            }
+        }
+
+        return null;
+    }
+
     public static string? ResolveRnNoisePlugin()
     {
         string? explicitPath = Environment.GetEnvironmentVariable("HYPRX_RNNOISE_PLUGIN");

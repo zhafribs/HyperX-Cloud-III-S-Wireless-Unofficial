@@ -94,6 +94,7 @@ in
     makeWrapperArgs = [
       "--prefix PATH : ${lib.makeBinPath [pipewire pulseaudio wireplumber]}"
       "--set HYPRX_RNNOISE_PLUGIN ${rnnoisePlugin}"
+      "--set HYPRX_HRIR_DIR ${placeholder "out"}/share/hyperx-cloud3s/hrir"
       "--set HYPRX_EXECUTABLE ${placeholder "out"}/bin/Ungenuity"
     ];
 
@@ -121,6 +122,8 @@ in
       # set before 73-seat-late.rules runs the uaccess builtin.
       install -Dm444 linux/70-hyperx-cloud3s.rules \
         "$out/lib/udev/rules.d/70-hyperx-cloud3s.rules"
+      install -Dm444 hrir/dtshx.wav \
+        "$out/share/hyperx-cloud3s/hrir/dtshx.wav"
     '';
 
     postFixup = ''

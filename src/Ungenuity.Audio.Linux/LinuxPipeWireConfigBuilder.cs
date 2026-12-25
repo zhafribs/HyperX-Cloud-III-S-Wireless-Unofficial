@@ -42,16 +42,19 @@ public static class LinuxPipeWireConfigBuilder
         double effectivePreampDb = eqProfile.PreampDb - maxPositiveBandDb;
         bool hasPreamp = Math.Abs(effectivePreampDb) >= ZeroEpsilon;
         bool hasBands = eqProfile.Bands.Any(b => Math.Abs(b.GainDb) >= ZeroEpsilon);
+        string? resolvedHeSuViPath = string.IsNullOrWhiteSpace(heSuViWavPath)
+            ? null
+            : ResolveHeSuViWavPath(heSuViWavPath!);
         bool useHeSuVi = spatialMode == SpatialMode.HeSuVi &&
-            !string.IsNullOrWhiteSpace(heSuViWavPath) &&
-            File.Exists(ResolveHeSuViWavPath(heSuViWavPath));
+            resolvedHeSuViPath is not null &&
+            File.Exists(resolvedHeSuViPath);
 
         if (useHeSuVi)
         {
             return BuildHeSuViPlaybackConfig(
                 eqProfile,
                 targetSinkName,
-                ResolveHeSuViWavPath(heSuViWavPath!),
+                resolvedHeSuViPath!,
                 effectivePreampDb,
                 hasPreamp);
         }
@@ -253,6 +256,18 @@ public static class LinuxPipeWireConfigBuilder
     }
 
     internal static string ResolveHeSuViWavPath(string path)
+    {
+        string expanded = ExpandHeSuViUserPath(path);
+        if (File.Exists(expanded))
+        {
+            return expanded;
+        }
+
+        string? bundled = LinuxAudioEnvironment.ResolveBundledHrirPath(Path.GetFileName(expanded));
+        return bundled ?? expanded;
+    }
+
+    private static string ExpandHeSuViUserPath(string path)
     {
         string trimmed = path.Trim();
         if (trimmed == "~")
