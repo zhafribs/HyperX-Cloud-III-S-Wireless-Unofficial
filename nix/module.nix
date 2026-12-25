@@ -38,11 +38,7 @@ in {
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [cfg.package];
 
-    services.udev.extraRules = lib.mkIf cfg.installUdevRules ''
-      # HyperX Cloud III S Wireless (2.4 GHz dongle revisions)
-      SUBSYSTEM=="hidraw", ATTRS{idVendor}=="03f0", ATTRS{idProduct}=="06be", TAG+="uaccess"
-      SUBSYSTEM=="hidraw", ATTRS{idVendor}=="03f0", ATTRS{idProduct}=="02cc", TAG+="uaccess"
-    '';
+    services.udev.packages = lib.mkIf cfg.installUdevRules [ cfg.package ];
 
     boot.kernelParams = lib.optionals cfg.kernelQuirk [
       "usbcore.quirks=03f0:06be:r,03f0:02cc:r"
