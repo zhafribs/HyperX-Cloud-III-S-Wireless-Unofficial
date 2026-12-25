@@ -16,6 +16,9 @@ public sealed record UserProfile(
 {
     public static IReadOnlyList<UserProfile> CreateDefaultProfiles()
     {
+        bool useLinuxDefaults = OperatingSystem.IsLinux();
+        const string defaultHeSuViPath = "~/.local/share/hyperx-cloud3s/hrir/dtshx.wav";
+
         return
         [
             new UserProfile(
@@ -23,10 +26,13 @@ public sealed record UserProfile(
                 Name: "Flat",
                 EqProfile: EqProfile.CreateFlat("Flat"),
                 MicDspSettings: MicDspSettings.Default,
-                SpatialMode: SpatialMode.Off,
-                HeSuViWavPath: null,
+                SpatialMode: useLinuxDefaults ? SpatialMode.HeSuVi : SpatialMode.Off,
+                HeSuViWavPath: useLinuxDefaults ? defaultHeSuViPath : null,
                 SidetoneEnabled: false,
-                SidetoneLevelPercent: 50),
+                SidetoneLevelPercent: 50,
+                AutoPowerOffMinutes: useLinuxDefaults ? 0 : null,
+                VoicePromptsEnabled: useLinuxDefaults ? true : null,
+                HardwareEqEnabled: useLinuxDefaults ? true : null),
 
             new UserProfile(
                 Id: "competitive-fps",
@@ -35,19 +41,32 @@ public sealed record UserProfile(
                     "Competitive FPS",
                     preampDb: 0.0,
                     gainsDb: [-3.0, -2.5, -1.5, 0.0, 0.5, 1.5, 3.0, 4.0, 3.5, 2.0]),
-                MicDspSettings: new MicDspSettings(
-                    RnNoiseEnabled: true,
-                    RnnoiseChunkData: null,
-                    HighPassEnabled: true,
-                    HighPassHz: MicDspSettings.DefaultHighPassHz,
-                    LowGainDb: -1.5,
-                    MidGainDb: 2.0,
-                    HighGainDb: 1.5,
-                    GainDb: 0.0),
-                SpatialMode: SpatialMode.DtsHeadphoneX,
-                HeSuViWavPath: null,
-                SidetoneEnabled: true,
-                SidetoneLevelPercent: 60),
+                MicDspSettings: useLinuxDefaults
+                    ? new MicDspSettings(
+                        RnNoiseEnabled: true,
+                        RnnoiseChunkData: null,
+                        HighPassEnabled: true,
+                        HighPassHz: MicDspSettings.DefaultHighPassHz,
+                        LowGainDb: 0.0,
+                        MidGainDb: 0.0,
+                        HighGainDb: 0.0,
+                        GainDb: 0.0)
+                    : new MicDspSettings(
+                        RnNoiseEnabled: true,
+                        RnnoiseChunkData: null,
+                        HighPassEnabled: true,
+                        HighPassHz: MicDspSettings.DefaultHighPassHz,
+                        LowGainDb: -1.5,
+                        MidGainDb: 2.0,
+                        HighGainDb: 1.5,
+                        GainDb: 0.0),
+                SpatialMode: useLinuxDefaults ? SpatialMode.HeSuVi : SpatialMode.DtsHeadphoneX,
+                HeSuViWavPath: useLinuxDefaults ? defaultHeSuViPath : null,
+                SidetoneEnabled: !useLinuxDefaults,
+                SidetoneLevelPercent: useLinuxDefaults ? 50 : 60,
+                AutoPowerOffMinutes: useLinuxDefaults ? 0 : null,
+                VoicePromptsEnabled: useLinuxDefaults ? true : null,
+                HardwareEqEnabled: useLinuxDefaults ? true : null),
 
             new UserProfile(
                 Id: "music",

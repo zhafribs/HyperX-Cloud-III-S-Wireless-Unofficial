@@ -295,9 +295,13 @@ public sealed class FallbackJsonProfileStore : IProfileStore
     private static ProfileStoreDocument CreateSeedDocument()
     {
         var defaults = UserProfile.CreateDefaultProfiles().ToList();
+        string activeId = OperatingSystem.IsLinux() &&
+            defaults.Any(p => string.Equals(p.Id, "competitive-fps", StringComparison.OrdinalIgnoreCase))
+            ? "competitive-fps"
+            : defaults[0].Id;
         return new ProfileStoreDocument(
             CurrentSchemaVersion,
-            defaults[0].Id,
+            activeId,
             defaults);
     }
 

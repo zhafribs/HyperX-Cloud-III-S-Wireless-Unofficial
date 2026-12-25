@@ -42,11 +42,18 @@ public static class LinuxPipeWireConfigBuilder
         double effectivePreampDb = eqProfile.PreampDb - maxPositiveBandDb;
         bool hasPreamp = Math.Abs(effectivePreampDb) >= ZeroEpsilon;
         bool hasBands = eqProfile.Bands.Any(b => Math.Abs(b.GainDb) >= ZeroEpsilon);
-        bool useHeSuVi = spatialMode == SpatialMode.HeSuVi && !string.IsNullOrWhiteSpace(heSuViWavPath);
+        bool useHeSuVi = spatialMode == SpatialMode.HeSuVi &&
+            !string.IsNullOrWhiteSpace(heSuViWavPath) &&
+            File.Exists(ResolveHeSuViWavPath(heSuViWavPath));
 
         if (useHeSuVi)
         {
-            return BuildHeSuViPlaybackConfig(eqProfile, targetSinkName, heSuViWavPath!.Trim(), effectivePreampDb, hasPreamp, hasBands);
+            return BuildHeSuViPlaybackConfig(
+                eqProfile,
+                targetSinkName,
+                ResolveHeSuViWavPath(heSuViWavPath!),
+                effectivePreampDb,
+                hasPreamp);
         }
 
         if (!hasPreamp && !hasBands)
@@ -245,22 +252,31 @@ public static class LinuxPipeWireConfigBuilder
             ]);
     }
 
+    internal static string ResolveHeSuViWavPath(string path)
+    {
+        string trimmed = path.Trim();
+        if (trimmed == "~")
+        {
+            return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        }
+
+        if (trimmed.StartsWith("~/", StringComparison.Ordinal) || trimmed.StartsWith("~\\", StringComparison.Ordinal))
+        {
+            return Path.GetFullPath(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                trimmed[2..]));
+        }
+
+        return Path.GetFullPath(trimmed);
+    }
+
     private static string BuildHeSuViPlaybackConfig(
         EqProfile eqProfile,
         string targetSinkName,
-        string heSuViWavPath,
+        string fullWavPath,
         double effectivePreampDb,
-        bool hasPreamp,
-        bool hasBands)
+        bool hasPreamp)
     {
-        string fullWavPath = Path.GetFullPath(heSuViWavPath);
-        if (!File.Exists(fullWavPath))
-        {
-            throw new InvalidOperationException(
-                $"HeSuVi impulse file was not found: {fullWavPath}. " +
-                "Choose a 14-channel HeSuVi hrir.wav (not the *-.wav variants).");
-        }
-
         var nodes = new List<string>
         {
             "          { type = builtin label = copy name = copyFL }",

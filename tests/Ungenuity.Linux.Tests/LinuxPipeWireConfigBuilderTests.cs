@@ -140,15 +140,33 @@ public sealed class LinuxPipeWireConfigBuilderTests
     }
 
     [Fact]
-    public void BuildPlaybackConfig_HeSuViMissingFileThrows()
+    public void BuildPlaybackConfig_HeSuViMissingFileFallsBackToFlatNull()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            LinuxPipeWireConfigBuilder.BuildPlaybackConfig(
-                EqProfile.CreateFlat(),
-                "sink",
-                SpatialMode.HeSuVi,
-                "/does/not/exist/hrir.wav"));
-        Assert.Contains("HeSuVi impulse file was not found", ex.Message);
+        string? config = LinuxPipeWireConfigBuilder.BuildPlaybackConfig(
+            EqProfile.CreateFlat(),
+            "sink",
+            SpatialMode.HeSuVi,
+            "/does/not/exist/hrir.wav");
+        Assert.Null(config);
+    }
+
+    [Fact]
+    public void BuildPlaybackConfig_HeSuViMissingFileFallsBackToNormalEq()
+    {
+        var bands = EqProfile.DefaultBandFrequenciesHz
+            .Select((freq, i) => new EqBand(freq, i == 0 ? 3.0 : 0.0))
+            .ToArray();
+        var eq = new EqProfile("Test", PreampDb: 0.0, Bands: bands);
+
+        string? config = LinuxPipeWireConfigBuilder.BuildPlaybackConfig(
+            eq,
+            "sink",
+            SpatialMode.HeSuVi,
+            "/does/not/exist/hrir.wav");
+
+        Assert.NotNull(config);
+        Assert.DoesNotContain("label = convolver", config);
+        Assert.Contains("label = bq_peaking", config);
     }
 
     [Fact]

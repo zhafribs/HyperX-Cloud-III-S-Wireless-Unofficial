@@ -30,6 +30,11 @@ documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
 - Live microphone peak metering via PipeWire capture (`parec`) while the Microphone tab is open
 - Profiles (`Flat`, `Competitive FPS`, `Music`, `Voice / Calls` + custom) applied on startup and
   headset reconnect
+- Linux default profiles: `Flat` and `Competitive FPS` use HeSuVi with
+  `~/.local/share/hyperx-cloud3s/hrir/dtshx.wav`, auto power-off Never, voice prompts on and
+  hardware EQ on, with `Competitive FPS` active by default. If the HRIR file is absent the speaker
+  path falls back to normal stereo/EQ instead of failing. Place a 14-channel HeSuVi `hrir.wav`
+  there (or pick another file in Spatial Audio) to activate convolution.
 - Switches the default sink/source to the DSP virtual devices while PC-side effects are active and
   restores them when disabled or when the app exits cleanly
 - System tray icon that appears **only while the headset is connected**; closing the window keeps
@@ -88,7 +93,9 @@ The repository is a flake with a NixOS module. Example:
 
 The module installs the package, desktop entry and udev rules, and by default adds the kernel quirk
 `usbcore.quirks=03f0:06be:r,03f0:02cc:r` (a reboot or writing the quirk to sysfs and replugging the
-dongle is needed for it to take effect). Options:
+dongle is needed for it to take effect). Enable it only on hosts where the Cloud III S dongle is
+present; NixOS evaluates the flake before USB hotplug, so device gating is per host/hardware config.
+Options:
 
 - `hardware.hyperx-cloud3s-unofficial.enable`
 - `hardware.hyperx-cloud3s-unofficial.kernelQuirk` (default `true`)
