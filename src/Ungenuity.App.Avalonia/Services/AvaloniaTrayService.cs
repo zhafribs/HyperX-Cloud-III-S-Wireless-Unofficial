@@ -35,7 +35,7 @@ public sealed class AvaloniaTrayService : IDisposable
         _mainWindowProvider = mainWindowProvider ?? throw new ArgumentNullException(nameof(mainWindowProvider));
         _platformShell = platformShell ?? throw new ArgumentNullException(nameof(platformShell));
 
-        var openItem = new NativeMenuItem("Open Ungenuity")
+        var openItem = new NativeMenuItem("Open Cloud III S Control")
         {
             Command = new RelayCommand(OpenMainWindow),
         };
@@ -79,15 +79,39 @@ public sealed class AvaloniaTrayService : IDisposable
             Icon = AvaloniaTrayIconFactory.CreateTrayIcon(_application),
             ToolTipText = _mainViewModel.TrayToolTip,
             Menu = menu,
-            IsVisible = true,
+            IsVisible = false,
         };
         _trayIcon.Clicked += OnTrayIconClicked;
 
         _mainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
+        _mainViewModel.DeviceDiagnostics.PropertyChanged += OnDeviceDiagnosticsPropertyChanged;
         _mainViewModel.TrayProfileItems.CollectionChanged += OnTrayProfilesCollectionChanged;
         RebuildProfileMenuItems();
 
         TrayIcon.SetIcons(_application, [_trayIcon]);
+        UpdateTrayVisibility();
+    }
+
+    private void OnDeviceDiagnosticsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (e.PropertyName is nameof(DeviceDiagnosticsViewModel.IsConnected)
+            or nameof(DeviceDiagnosticsViewModel.ConnectionState)
+            or null)
+        {
+            UpdateTrayVisibility();
+        }
+    }
+
+    private void UpdateTrayVisibility()
+    {
+        // The tray icon appears only while a headset is connected; the window remains the
+        // entry point when nothing is attached.
+        _trayIcon.IsVisible = _mainViewModel.DeviceDiagnostics.IsConnected;
     }
 
     private void OnTrayIconClicked(object? sender, EventArgs e) => ToggleWindowVisibility();
@@ -165,6 +189,7 @@ public sealed class AvaloniaTrayService : IDisposable
 
         _disposed = true;
         _mainViewModel.PropertyChanged -= OnMainViewModelPropertyChanged;
+        _mainViewModel.DeviceDiagnostics.PropertyChanged -= OnDeviceDiagnosticsPropertyChanged;
         _mainViewModel.TrayProfileItems.CollectionChanged -= OnTrayProfilesCollectionChanged;
         _trayIcon.Clicked -= OnTrayIconClicked;
         TrayIcon.SetIcons(_application, []);

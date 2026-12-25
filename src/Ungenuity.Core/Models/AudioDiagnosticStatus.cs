@@ -8,4 +8,5 @@ public sealed record AudioDiagnosticStatus(
     string? RnNoisePluginPath,
     bool IsSoundVolumeViewAvailable,
     string? SoundVolumeViewPath,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    string EngineDisplayName = "Equalizer APO");

@@ -411,8 +411,8 @@ public sealed partial class AudioEqViewModel : ObservableObject, IDisposable
             else
             {
                 ReportStatus(
-                    "Equalizer APO Write Failed",
-                    result.ErrorMessage ?? "Unable to write playback EQ config. Ensure Equalizer APO config folder is writable.",
+                    "PC Audio DSP Write Failed",
+                    result.ErrorMessage ?? "Unable to write playback EQ config. Ensure the DSP config folder is writable.",
                     isError: true);
             }
         }

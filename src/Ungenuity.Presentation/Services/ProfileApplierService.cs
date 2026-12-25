@@ -23,6 +23,9 @@ public sealed class ProfileApplierService : IProfileApplierService
     private bool IsEqualizerApoInstalled() =>
         _prerequisitesChecker is null || _prerequisitesChecker.Check().IsEqualizerApoInstalled;
 
+    private string GetAudioEngineName() =>
+        _prerequisitesChecker?.Check().EngineDisplayName ?? "Equalizer APO";
+
     public void SetAudioTarget(HeadsetAudioTarget audioTarget)
     {
         ArgumentNullException.ThrowIfNull(audioTarget);
@@ -69,7 +72,7 @@ public sealed class ProfileApplierService : IProfileApplierService
                 requiredApoFeature = ApoRequirementPolicy.DescribeRequiredApoFeature(profile, driverCapabilities, effectiveEqBypassed) ?? "Software DSP";
                 dspSucceeded = false;
                 isApoMissing = true;
-                dspError = $"Equalizer APO is required for {requiredApoFeature}.";
+                dspError = $"{GetAudioEngineName()} is required for {requiredApoFeature}.";
             }
         }
         else
@@ -139,7 +142,7 @@ public sealed class ProfileApplierService : IProfileApplierService
 
             return new DspApplyResult(
                 Succeeded: false,
-                ErrorMessage: $"Equalizer APO is required for {featureName}.",
+                ErrorMessage: $"{GetAudioEngineName()} is required for {featureName}.",
                 IsApoMissing: true,
                 RequiredFeatureName: featureName);
         }
@@ -176,7 +179,7 @@ public sealed class ProfileApplierService : IProfileApplierService
 
             return new DspApplyResult(
                 Succeeded: false,
-                ErrorMessage: "Equalizer APO is required for Microphone DSP.",
+                ErrorMessage: $"{GetAudioEngineName()} is required for Microphone DSP.",
                 IsApoMissing: true,
                 RequiredFeatureName: "Microphone DSP");
         }

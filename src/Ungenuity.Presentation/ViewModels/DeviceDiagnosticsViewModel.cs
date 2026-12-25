@@ -186,6 +186,9 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
     public partial string EqualizerApoPathDisplay { get; set; } = "Not installed";
 
     [ObservableProperty]
+    public partial string AudioEngineName { get; set; } = "Equalizer APO";
+
+    [ObservableProperty]
     public partial bool HasMasterConfigIncludes { get; set; }
 
     [ObservableProperty]
@@ -245,19 +248,27 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
     public bool ShowHeaderBatteryOrStandbyPill => IsStandby || (SupportsBatteryStatus && IsConnected);
     public bool ShowHeaderChargingIcon => !IsStandby && SupportsBatteryStatus && IsConnected && IsCharging;
     public bool ShowHeaderBatteryIcon => !IsStandby && SupportsBatteryStatus && IsConnected && !IsCharging;
-    public bool ShowAddIncludesButton => IsEqualizerApoInstalled && !HasMasterConfigIncludes;
+    public bool ShowAddIncludesButton => IsEqualizerApoInstalled && !HasMasterConfigIncludes && !IsPipeWireBackend;
 
-    public bool ShowInstallEqualizerApoButton => !IsEqualizerApoInstalled;
+    public bool ShowInstallEqualizerApoButton => !IsEqualizerApoInstalled && !IsPipeWireBackend;
 
     public bool IsApoReady => IsEqualizerApoInstalled && HasMasterConfigIncludes;
 
     public bool IsApoInactive => !IsApoReady;
 
-    public string EqualizerApoStatusLabel => IsEqualizerApoInstalled
-        ? "Installed"
-        : !IsApoCurrentlyRequired
-            ? "Not Installed (Optional)"
-            : "Not Installed";
+    public bool IsPipeWireBackend => string.Equals(AudioEngineName, "PipeWire", StringComparison.OrdinalIgnoreCase);
+
+    public bool ShowEqualizerApoConfiguratorButton => CanOpenEqualizerApoConfigurator && !IsPipeWireBackend;
+
+    public string RnNoiseDisplayLabel => IsPipeWireBackend ? "RNNoise LADSPA Plugin" : "RNNoise VST2 Plugin";
+
+    public string EqualizerApoStatusLabel => IsPipeWireBackend
+        ? IsEqualizerApoInstalled ? "Ready" : "Not Found"
+        : IsEqualizerApoInstalled
+            ? "Installed"
+            : !IsApoCurrentlyRequired
+                ? "Not Installed (Optional)"
+                : "Not Installed";
 
     public PrerequisiteStatusTone EqualizerApoStatusTone => IsEqualizerApoInstalled
         ? PrerequisiteStatusTone.Ready
@@ -292,6 +303,7 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
     public string SoundVolumeViewStatusLabel => IsSoundVolumeViewAvailable ? "Ready" : "Missing";
 
     public bool CanOpenEqualizerApoConfigurator =>
+        !IsPipeWireBackend &&
         IsEqualizerApoInstalled &&
         !string.IsNullOrWhiteSpace(EqualizerApoPathDisplay) &&
         !string.Equals(EqualizerApoPathDisplay, "Not found", StringComparison.OrdinalIgnoreCase);
@@ -869,6 +881,7 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
     {
         AudioDiagnosticStatus status = _prerequisitesChecker.Check();
 
+        AudioEngineName = string.IsNullOrWhiteSpace(status.EngineDisplayName) ? "Equalizer APO" : status.EngineDisplayName;
         IsEqualizerApoInstalled = status.IsEqualizerApoInstalled;
         EqualizerApoPathDisplay = status.EqualizerApoInstallPath ?? "Not found";
         HasMasterConfigIncludes = status.HasMasterConfigIncludes;
@@ -886,6 +899,7 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
         RebuildVisibleDiagnosticWarnings();
         OnPropertyChanged(nameof(ShowAddIncludesButton));
         OnPropertyChanged(nameof(ShowInstallEqualizerApoButton));
+        OnPropertyChanged(nameof(ShowEqualizerApoConfiguratorButton));
         NotifyDiagnosticsSummaryPresentation();
     }
 
@@ -914,7 +928,7 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
     public string BuildDiagnosticsReport()
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Ungenuity Hardware & Audio Pipeline Diagnostics");
+        sb.AppendLine("HyperX Cloud III S Wireless - Unofficial: Hardware & Audio Pipeline Diagnostics");
         sb.AppendLine("================================================");
         sb.AppendLine($"Model: {SidebarDeviceDisplayName}");
         sb.AppendLine($"USB VID:PID: {UsbVidPidDisplay}");
@@ -924,10 +938,17 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
         }
         sb.AppendLine($"Connection: {ConnectionStatusLabel}");
         sb.AppendLine($"Capabilities: {CapabilitiesSummary}");
-        sb.AppendLine($"Equalizer APO: {EqualizerApoStatusLabel} ({EqualizerApoPathDisplay})");
-        sb.AppendLine($"Config Includes: {MasterIncludesStatusLabel}");
-        sb.AppendLine($"RNNoise VST2: {RnNoiseStatusLabel} ({RnNoisePluginPathDisplay})");
-        sb.AppendLine($"SoundVolumeView: {SoundVolumeViewStatusLabel} ({SoundVolumeViewPathDisplay})");
+        sb.AppendLine($"Audio Engine ({AudioEngineName}): {EqualizerApoStatusLabel} ({EqualizerApoPathDisplay})");
+        if (!IsPipeWireBackend)
+        {
+            sb.AppendLine($"Config Includes: {MasterIncludesStatusLabel}");
+        }
+
+        sb.AppendLine($"{(IsPipeWireBackend ? "RNNoise LADSPA" : "RNNoise VST2")}: {RnNoiseStatusLabel} ({RnNoisePluginPathDisplay})");
+        if (!IsPipeWireBackend)
+        {
+            sb.AppendLine($"SoundVolumeView: {SoundVolumeViewStatusLabel} ({SoundVolumeViewPathDisplay})");
+        }
         sb.AppendLine($"HID Trace Logging: {(HidTraceLoggingEnabled ? "Enabled" : "Disabled")} ({HidTraceLogPathDisplay})");
         sb.AppendLine($"Pipeline Summary: {DiagnosticSummaryText}");
         if (DiagnosticWarnings.Count > 0)
@@ -1197,10 +1218,24 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
         NotifyConnectionAndBatteryPresentation();
     }
 
+    partial void OnAudioEngineNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsPipeWireBackend));
+        OnPropertyChanged(nameof(RnNoiseDisplayLabel));
+        OnPropertyChanged(nameof(ShowAddIncludesButton));
+        OnPropertyChanged(nameof(ShowInstallEqualizerApoButton));
+        OnPropertyChanged(nameof(ShowEqualizerApoConfiguratorButton));
+        OnPropertyChanged(nameof(EqualizerApoStatusLabel));
+        OnPropertyChanged(nameof(EqualizerApoStatusTone));
+    }
+
     partial void OnIsEqualizerApoInstalledChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowAddIncludesButton));
         OnPropertyChanged(nameof(ShowInstallEqualizerApoButton));
+        OnPropertyChanged(nameof(ShowEqualizerApoConfiguratorButton));
+        OnPropertyChanged(nameof(EqualizerApoStatusLabel));
+        OnPropertyChanged(nameof(EqualizerApoStatusTone));
         RebuildVisibleDiagnosticWarnings();
         NotifyDiagnosticsSummaryPresentation();
     }
@@ -1211,8 +1246,11 @@ public sealed partial class DeviceDiagnosticsViewModel : ObservableObject, IDisp
         NotifyDiagnosticsSummaryPresentation();
     }
 
-    partial void OnEqualizerApoPathDisplayChanged(string value) =>
+    partial void OnEqualizerApoPathDisplayChanged(string value)
+    {
         OnPropertyChanged(nameof(CanOpenEqualizerApoConfigurator));
+        OnPropertyChanged(nameof(ShowEqualizerApoConfiguratorButton));
+    }
 
     partial void OnHasMasterConfigIncludesChanged(bool value)
     {

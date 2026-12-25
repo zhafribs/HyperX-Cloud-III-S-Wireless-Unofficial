@@ -1,0 +1,6 @@
+# HyperX Cloud III S Wireless - Unofficial
+# Grants the active local session user access to the headset's hidraw control interface.
+# Install to /etc/udev/rules.d/70-hyperx-cloud3s.rules, then:
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="03f0", ATTRS{idProduct}=="06be", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="03f0", ATTRS{idProduct}=="02cc", TAG+="uaccess"

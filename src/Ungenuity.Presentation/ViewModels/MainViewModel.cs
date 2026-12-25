@@ -124,7 +124,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Profiles = [];
         TrayProfileItems = [];
         EditableProfileName = string.Empty;
-        TrayToolTip = "Ungenuity";
+        TrayToolTip = "Cloud III S Control";
 
         WireChildViewModels();
     }
@@ -238,8 +238,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         EqStatusKind.Bypassed => "EQ Bypassed",
         EqStatusKind.HardwareEq => "Hardware EQ",
-        EqStatusKind.ApoActive => "APO Active",
-        _ => "APO Inactive",
+        EqStatusKind.ApoActive => DeviceDiagnostics.IsPipeWireBackend ? "PipeWire Active" : "APO Active",
+        _ => DeviceDiagnostics.IsPipeWireBackend ? "PipeWire Inactive" : "APO Inactive",
     };
 
     public string SpatialApoStatusLabel => !SpatialAudio.IsHeSuViSelected
@@ -829,8 +829,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 else
                 {
                     ShowStatusBanner(
-                        "Equalizer APO Write Failed",
-                        result.DspError ?? "Unable to write Equalizer APO configuration files.",
+                        "PC Audio DSP Write Failed",
+                        result.DspError ?? "Unable to write DSP configuration files.",
                         isError: true);
                 }
             }
@@ -971,8 +971,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     else
                     {
                         ShowStatusBanner(
-                            "Equalizer APO Write Failed",
-                            dspResult.ErrorMessage ?? "Unable to update playback convolution config.",
+                            "PC Audio DSP Write Failed",
+                            dspResult.ErrorMessage ?? "Unable to update playback DSP configuration.",
                             isError: true);
                     }
                 }
@@ -1332,17 +1332,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             DeviceDiagnostics.HasBatteryReading)
         {
             string chargingSuffix = DeviceDiagnostics.IsCharging ? ", Charging" : string.Empty;
-            TrayToolTip = $"Ungenuity — {_activeDriver.DisplayName} ({DeviceDiagnostics.BatteryPercent}%{chargingSuffix})";
+            TrayToolTip = $"Cloud III S Control — {_activeDriver.DisplayName} ({DeviceDiagnostics.BatteryPercent}%{chargingSuffix})";
             return;
         }
 
         if (_activeDriver.ConnectionState == HeadsetConnectionState.Standby)
         {
-            TrayToolTip = $"Ungenuity — {_activeDriver.DisplayName} (Standby)";
+            TrayToolTip = $"Cloud III S Control — {_activeDriver.DisplayName} (Standby)";
             return;
         }
 
-        TrayToolTip = $"Ungenuity — {_activeDriver.DisplayName} ({DeviceDiagnostics.ConnectionStatusLabel})";
+        TrayToolTip = $"Cloud III S Control — {_activeDriver.DisplayName} ({DeviceDiagnostics.ConnectionStatusLabel})";
     }
 
     private async Task RefreshDriverTelemetryOnConnectedAsync(CancellationToken cancellationToken = default)
@@ -1847,10 +1847,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         _lastNotifiedMissingApoFeature = featureName;
-        ShowStatusBanner(
-            "Equalizer APO Required",
-            $"Equalizer APO is not installed and is needed for {featureName}. Install Equalizer APO in Settings & Setup to enable this feature.",
-            isError: false);
+        string engineName = DeviceDiagnostics.AudioEngineName;
+        string message = string.Equals(engineName, "PipeWire", StringComparison.OrdinalIgnoreCase)
+            ? $"PipeWire is not available and is needed for {featureName}. Install PipeWire + WirePlumber (with pactl) and make sure the audio service is running."
+            : $"Equalizer APO is not installed and is needed for {featureName}. Install Equalizer APO in Settings & Setup to enable this feature.";
+        ShowStatusBanner("PC Audio DSP Required", message, isError: false);
     }
 
     private void NotifyEqStatusPresentation()

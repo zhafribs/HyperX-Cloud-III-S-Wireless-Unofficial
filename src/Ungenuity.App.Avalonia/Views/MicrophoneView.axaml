@@ -263,7 +263,7 @@
                          Classes="secondary-text"
                          VerticalAlignment="Center"
                          TextWrapping="Wrap"
-                         Text="Equalizer APO is required for Microphone DSP (RNNoise, High-Pass filter, Mic EQ, and Mic Preamp)." />
+                         Text="The platform audio DSP engine (Equalizer APO on Windows, PipeWire on Linux) is required for Microphone DSP (RNNoise, High-Pass filter, Mic EQ, and Mic Preamp)." />
               <Button Grid.Column="1"
                       Classes="secondary compact"
                       VerticalAlignment="Center"
@@ -285,7 +285,7 @@
                   <TextBlock Classes="label-text" Text="AI Noise Suppression (RNNoise)" />
                   <TextBlock Classes="secondary-text"
                              TextWrapping="Wrap"
-                             Text="Real-time neural voice isolation in Equalizer APO before EQ and gain (requires 48 kHz mic format)." />
+                             Text="Real-time neural voice isolation in the PC audio DSP chain before EQ and gain (requires 48 kHz mic format)." />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1"
                               VerticalAlignment="Center"
@@ -298,7 +298,7 @@
                 <StackPanel Spacing="6" Margin="4,6,4,2">
                   <TextBlock Classes="muted-text"
                              TextWrapping="Wrap"
-                             Text="Optional Equalizer APO-exported ChunkData string. Leave blank unless supplying a custom VST preset." />
+                             Text="Optional Equalizer APO/RNNoise ChunkData string. Leave blank unless supplying a custom VST preset." />
                   <TextBox PlaceholderText="Omitted when blank"
                            Text="{Binding Microphone.RnnoiseChunkData, Mode=TwoWay}" />
                 </StackPanel>

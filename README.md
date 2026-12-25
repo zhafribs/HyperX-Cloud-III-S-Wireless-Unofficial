@@ -1,180 +1,137 @@
-# Ungenuity
+# HyperX Cloud III S Wireless - Unofficial
 
-A lightweight, open-source desktop utility for **HyperX USB & wireless headsets** built with C#, .NET 10, and **Avalonia 12** — replacing HyperX NGENUITY with native USB HID hardware controls, 10-band Equalizer APO DSP, RNNoise AI microphone noise cancellation, spatial audio switching, global custom keybinds, and instant profile management.
+A native Linux desktop control panel, system-tray app and PipeWire audio backend for the
+**HyperX Cloud III S Wireless** headset (2.4 GHz dongle: `03f0:06be` / `03f0:02cc`).
 
-Official **Windows `x64`** builds ship as an installer and portable ZIP on the [Releases](../../releases) page. **Linux `x64`** builds from source with the native Avalonia UI and USB HID controls (host audio/DSP integrations are planned).
+> Unofficial community project. Not affiliated with, endorsed by, or sponsored by HP Inc. or HyperX.
+> "HyperX", "Cloud III S" and "NGENUITY" are trademarks of their respective owners.
 
-## Screenshots
+This project is a fork of [Ungenuity](https://github.com/omarafifi-1/Ungenuity) (GPL-3.0) focused on
+making the Cloud III S Wireless control experience work natively on Linux. The HID protocol
+documentation in [docs/PROTOCOL.md](docs/PROTOCOL.md) comes from
+[cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) (Unlicense).
 
-| Dashboard (Wireless) | Dashboard (Wired) |
-|---|---|
-| ![Ungenuity Wireless Dashboard](docs/screenshots/dashboard-wireless.png) | ![Ungenuity Wired Dashboard](docs/screenshots/dashboard-wired.png) |
+## What works on Linux
 
-<details>
-<summary>More Screenshots (Equalizer, Microphone, Spatial Audio &amp; Headset)</summary>
+### On the headset over USB HID (2.4 GHz dongle)
 
-| 10-Band Equalizer | Microphone &amp; Live Metering |
-|---|---|
-| ![10-Band Equalizer](docs/screenshots/sound-eq.png) | ![Microphone and Live Metering](docs/screenshots/microphone.png) |
+- Battery percentage, charging state, dongle/headset link and standby detection
+- Sidetone (mic monitoring) on/off and level (`-6` to `+6 dB`, firmware-dependent)
+- Auto power-off timer (`Never`, 10/20/30 min)
+- Voice prompts on/off
+- Hardware microphone mute status (headset button)
+- 10-band on-device EQ (`±8 dB`) with profiles, saved in the headset
 
-| Spatial Audio (DTS:X / Sonic / HeSuVi) | Headset, Battery &amp; Sidetone |
-|---|---|
-| ![Spatial Audio](docs/screenshots/spatial-audio.png) | ![Headset and Sidetone](docs/screenshots/headset-sidetone.png) |
+### PC audio side via PipeWire
 
-</details>
+- Playback and microphone volume, mute and default endpoint discovery through `pactl`
+- 10-band software playback EQ via PipeWire filter chains, with automatic negative preamp headroom
+- Microphone DSP: RNNoise noise suppression, high-pass rumble filter, 3-band voice EQ and mic gain
+- Profiles (`Flat`, `Competitive FPS`, `Music`, `Voice / Calls` + custom) applied on startup and
+  headset reconnect
+- Switches the default sink/source to the DSP virtual devices while PC-side effects are active and
+  restores them when disabled or when the app exits cleanly
+- System tray icon that appears **only while the headset is connected**; closing the window keeps
+  the app in the background
+- Single-instance window focus, launch on startup (with start-minimized option), diagnostics and
+  optional HID packet tracing (`--hid-trace`)
 
-## Supported Headsets
+## Current limitations
 
-All supported headsets include software 10-band EQ, mic DSP, spatial audio, and global custom keybinds on Windows (via Equalizer APO, Core Audio & SoundVolumeView) alongside native USB HID controls:
+- **Spatial audio is not available on Linux yet.** DTS Headphone:X and Windows Sonic are Windows-only
+  audio effects; the UI reports this when selected and stays in Off mode.
+- **Global custom keybinds are Windows-only.** The Windows Raw Input shortcut backend is retained for
+  Windows builds; on Linux the shortcut service is inactive.
+- **No firmware updates.** Firmware flashing is deliberately not implemented — a failed update can
+  brick the headset. Use a Windows machine with NGENUITY if a firmware update is required.
+- **No Bluetooth control channel.** Keep the headset in 2.4 GHz dongle mode for HID controls and
+  PC-side DSP. The USB-C cable is for charging/firmware only.
+- In-app self-updating is disabled on Linux; update through your package manager.
+- Live microphone peak metering is not wired to PipeWire yet (the meter reads 0).
+- HeSuVi `.wav` convolution is not implemented in the Linux PipeWire backend yet.
 
-| Model | VID:PID | Since | Native USB HID Controls |
-|---|---|---|---|
-| **HyperX Cloud III Wired** (USB Dongle) | `0x03F0:0x089D` | `v1.0.0` | Sidetone toggle, Sidetone gain (`-60` to `-6 dB`, perceptual curve) |
-| **HyperX Cloud III Wireless** | `0x03F0:0x05B7`, `0x03F0:0x0C9D` | `v1.1.0` | Live battery %, charging state, Standby/Connected detection, Sidetone toggle & gain (`0–5` steps), Auto Power-Off (`Off / 10 / 20 / 30 min`), hardware mic-mute status |
-| **HyperX Cloud III S Wireless** | `0x03F0:0x06BE`, `0x03F0:0x02CC` | `v1.1.0` | Live battery %, charging state, Standby/Connected detection, Sidetone toggle & gain (`-6` to `+6 dB`), Auto Power-Off (`Off / 10 / 20 / 30 min`), Voice Prompts toggle, hardware mic-mute status, **10-band On-Device Hardware EQ (`±8 dB`)** |
-| **HyperX Cloud Alpha Wireless** | `0x03F0:0x098D` | `v2.2.0` | Live battery % & USB-C charging state, Standby/Connected detection, Sidetone toggle (with wake restore), Auto Power-Off (`10 / 20 / 30 min`), Voice Prompts toggle, hardware mic-mute status, boom-mic attach/detach detection |
-| **HyperX Cloud II Wireless (Kingston)** | `0x0951:0x1718` | `v2.4.0` | Live battery % & charging state, firmware version, Standby/Wake reconnect, interactive Sidetone ON/OFF, Auto Power-Off (`Off / 10 / 20 / 30 min`), live read-only hardware mic-mute & 7.1 Surround status indicators |
+## Install on NixOS
 
-**Hardware Notes:**
-- **Cloud III Wired:** The inline mic-mute switch and volume wheel on the 3.5 mm cable are analog and do not emit USB HID events.
-- **Cloud III S Wireless:** Enabling **On-Device Hardware EQ** stores the 10-band curve in headset flash and automatically pauses Equalizer APO's software playback EQ (leaving Spatial Audio / HeSuVi and Mic DSP active) so EQ is never doubled.
-- **Cloud Alpha Wireless:** Hardware sidetone is toggle-only over USB HID (`ON` / `OFF`, no hardware gain slider) and is automatically re-applied after headset power cycles.
-- **Cloud II Wireless (Kingston `0951:1718`):** Covers the **Kingston `0951:1718`** revision (newer HP `03F0` DTS revisions use a different protocol). Hardware sidetone is binary `ON` / `OFF` over USB HID (no hardware gain slider), while 7.1 Surround and hardware mic mute are live read-only status indicators driven by the earcup buttons.
+The repository is a flake with a NixOS module. Example:
 
-## Features
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    hyperx-cloud3s = {
+      url = "github:zhafribs/HyperX-Cloud-III-S-Wireless-Unofficial";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
-- **Global Custom Keybinds (Windows):** Background shortcuts powered by passive Win32 Raw Input (`RIDEV_INPUTSINK`) that work across apps and games without polling overhead. Bind single keys, up to two modifiers + one key (e.g., `Ctrl + Alt + D`), or universal mouse buttons (`Middle Click`, `Mouse4`, `Mouse5`) to **Toggle Mic Mute** (Core Audio endpoint), **Push-to-Mute Mic** (hold mode), **Toggle Sidetone**, **Toggle EQ Bypass**, **Toggle RNNoise**, and **Toggle Spatial Audio**. All shortcuts ship unbound by default and include a master/tray pause toggle plus optional synthesized PCM audio confirmation cues.
-- **10-Band Parametric Equalizer:** Interactive frequency curve and vertical sliders (`32 Hz – 16 kHz`), automatic negative preamp headroom to prevent clipping, and persistent **EQ Bypass** across restarts and profile switches.
-- **Optional Equalizer APO:** Completely optional if you only need hardware HID controls, global Mic Mute / Sidetone keybinds, or **On-Device Hardware EQ** (e.g., Cloud III S Wireless). Ungenuity runs cleanly without Equalizer APO installed and only notifies you if you turn on Software EQ, Mic DSP, or HeSuVi.
-- **Microphone DSP & Live Metering (Windows):** Master mic gain, **RNNoise** AI noise suppression, configurable High-Pass rumble filter (`60–160 Hz`), 3-band voice tone EQ, mic preamp, and scoped live peak metering (active only while the Microphone tab is open to keep idle CPU near zero).
-- **Spatial Audio Switching (Windows):** Switch between **Off**, **DTS Headphone:X**, **Windows Sonic**, and **HeSuVi** custom HRTF profiles. Audio endpoints match by hardware interface ID and endpoint GUID, so settings survive Windows display-language differences, `Headphones` vs. `Speakers` naming, and USB port changes.
-- **Profiles, System Tray & Silent Startup:** Includes `Flat`, `Competitive FPS`, `Music`, and `Voice / Calls` presets plus custom profiles, automatic re-apply on USB reconnect/wake, hot-plug detection via **Reconnect**, single-instance window focus, a system-tray pause toggle for keybinds, and optional **Launch on Startup** with **Start minimized to system tray** (`--minimized`).
-- **Built-In Updater:** Checks GitHub Releases automatically (toggleable, with **Skip** support). Installed Windows builds download and verify installers against `SHA256SUMS.txt` before performing a silent in-place upgrade; portable and Linux builds open the release page in your browser.
-
-## Installation
-
-### Option A — Windows Installer (Recommended)
-
-1. Download and run **`Ungenuity-Setup-v2.4.0-win-x64.exe`** from the [Releases](../../releases) page.
-2. Follow the setup wizard. It installs a single-file `Ungenuity.exe` and can optionally download and configure the companion Windows audio tools automatically:
-   - **Equalizer APO** *(Software EQ & Mic DSP)* — Check your headset's **Playback** and **Microphone** devices when its Device Selector opens, then reboot if prompted.
-   - **SoundVolumeView** *(Spatial Audio switching)* — Configured automatically.
-   - **RNNoise** *(AI mic noise cancellation)* — Configured automatically.
-3. Future upgrades and uninstalls keep your saved profiles and keybinds in `%AppData%\Ungenuity\` intact.
-
-### Option B — Portable ZIP
-
-1. Download **`Ungenuity-v2.4.0-win-x64-portable.zip`** from the [Releases](../../releases) page.
-2. Extract to any user-writable folder (e.g., `C:\Tools\Ungenuity\`) and run `Ungenuity.exe`.
-
-<details>
-<summary>Manual Prerequisite Setup (Portable / Offline Windows Users)</summary>
-
-1. **Equalizer APO (Optional — Required for Software EQ, HeSuVi & Mic DSP):**
-   - Install [Equalizer APO 1.4.2](https://sourceforge.net/projects/equalizerapo/files/1.4.2/) and attach it in its Device Selector to your headset's playback and microphone devices, then reboot.
-   - In Windows Sound settings (`mmsys.cpl`), ensure **Audio Enhancements → Device Default Effects** is enabled on both devices, and set Playback (**24-bit, 48,000 Hz**) and Microphone (**48,000 Hz**) for full Spatial Audio and RNNoise compatibility.
-   - Open Ungenuity → **Settings & Setup** → click **Fix Includes** (if prompted) to link `ungenuity_playback.txt` and `ungenuity_mic.txt`.
-2. **RNNoise VST2 Plugin (Optional — AI Noise Suppression):**
-   - Download `win-rnnoise.zip` (`v1.22`) from [werman/noise-suppression-for-voice](https://github.com/werman/noise-suppression-for-voice/releases/tag/v1.22).
-   - Copy `rnnoise_mono.dll` (or `rnnoise_stereo.dll` if your mic runs in 2-channel mode) into `C:\Program Files\EqualizerAPO\VSTPlugins\`.
-3. **SoundVolumeView & DTS Sound Unbound (Optional — In-App Spatial Audio Switching):**
-   - Download 64-bit `soundvolumeview-x64.zip` from [NirSoft](https://www.nirsoft.net/utils/sound_volume_view.html) and extract it into `Tools\SoundVolumeView\` next to `Ungenuity.exe` (or browse to it in **Settings & Setup**).
-   - For DTS Headphone:X, install **DTS Sound Unbound** from the Microsoft Store once with your headset connected to activate its hardware license.
-
-</details>
-
-[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/omarafifi-1)
-
-### Verify Downloads & Windows SmartScreen
-
-Because Ungenuity is an unsigned independent open-source release, **Windows Defender SmartScreen** may show an *"Unknown publisher"* prompt. You can verify every download against `SHA256SUMS.txt` on the [Releases](../../releases) page:
-
-```powershell
-Get-FileHash .\Ungenuity-Setup-v2.4.0-win-x64.exe, .\Ungenuity-v2.4.0-win-x64-portable.zip -Algorithm SHA256
+  outputs = { self, nixpkgs, hyperx-cloud3s, ... }: {
+    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        hyperx-cloud3s.nixosModules.default
+        {
+          hardware.hyperx-cloud3s-unofficial.enable = true;
+        }
+      ];
+    };
+  };
+}
 ```
 
-## Troubleshooting
+The module installs the package, desktop entry and udev rules, and by default adds the kernel quirk
+`usbcore.quirks=03f0:06be:r,03f0:02cc:r` (a reboot or writing the quirk to sysfs and replugging the
+dongle is needed for it to take effect). Options:
 
-- **Close HyperX NGENUITY completely:** Running NGENUITY alongside Ungenuity causes USB HID packet collisions and timeouts. Exit NGENUITY from the system tray and check Task Manager → **Details** to ensure `hxn-srv-communication-hub.exe` is not still running in the background.
-- **Wireless headset stuck in `Standby` while audio plays:** After PC sleep or Windows Fast Startup, a wireless receiver's HID telemetry can occasionally stall. Unplugging and replugging the USB dongle for 5 seconds cold-resets the receiver.
-- **Headset plugged in after launching Ungenuity:** Click **Reconnect** on the **Headset & Sidetone** page to re-scan USB devices without restarting the app.
-- **Global Custom Keybinds not triggering:** All shortcuts ship unbound by default—confirm the action has a key or mouse button assigned, check that keybinds are not paused via the master or system-tray toggle, and verify your headset's microphone endpoint is detected for Mic Mute / Push-to-Mute.
-- **Software EQ, Spatial Audio, or RNNoise has no effect:** Confirm Equalizer APO is attached to your headset's Playback and Microphone devices in its Device Selector, **Audio Enhancements** are enabled in `mmsys.cpl`, and **Settings & Setup** shows no missing includes.
+- `hardware.hyperx-cloud3s-unofficial.enable`
+- `hardware.hyperx-cloud3s-unofficial.kernelQuirk` (default `true`)
+- `hardware.hyperx-cloud3s-unofficial.installUdevRules` (default `true`)
+- `hardware.hyperx-cloud3s-unofficial.package`
 
-## Help Test or Request Your HyperX Model
+After installing, launch **HyperX Cloud III S Wireless - Unofficial** from your application launcher,
+or run `Ungenuity` / `hyprx-cloud3s` from a terminal.
 
-Want to report a firmware quirk or help add support for another HyperX USB/wireless headset?
+### Manual / non-NixOS setup
 
-1. **Open a GitHub Issue:**
-   Share your exact HyperX headset model (and USB `VID:PID` from Device Manager, if known) in a GitHub Issue so we can coordinate a read-only diagnostic check or protocol verification.
-2. **Capture HID Trace Logs:**
-   Enable **Settings & Setup → HID Trace Logging** (or launch with `--hid-trace`) to record timestamped `TX` / `RX` / `TIMEOUT` hex frames to `%AppData%\Ungenuity\hid-trace.log` (created immediately when enabled; off by default).
-3. **Unsupported Models:**
-   For headsets without public protocol docs, a short Wireshark/USBPcap capture taken while toggling settings in HyperX NGENUITY is usually enough to build and test a new driver.
+- Install PipeWire, WirePlumber, `pactl` (pulseaudio tools) and `pipewire` in `PATH`.
+- Optional but recommended for RNNoise: install `rnnoise-plugin` and point
+  `HYPRX_RNNOISE_PLUGIN` at `librnnoise_ladspa.so`.
+- Copy `linux/70-hyperx-cloud3s.rules` to `/etc/udev/rules.d/` and reload udev:
+  `sudo udevadm control --reload-rules && sudo udevadm trigger`.
+- If HID reads time out while the headset link answers (a known kernel enumeration issue with this
+  dongle), add `usbcore.quirks=03f0:06be:r,03f0:02cc:r` to the kernel command line and replug the
+  dongle.
+- Build from source: `dotnet build src/Ungenuity.App.Avalonia/Ungenuity.App.Avalonia.csproj -c Release`
+  then run `dotnet src/Ungenuity.App.Avalonia/bin/Release/net10.0/Ungenuity.dll`.
 
-## Roadmap
+## Development
 
-- **Additional HyperX USB & Wireless Headsets (Community-Driven):** Adding new models depends on real hardware dumps and testers—priority targets include **Cloud II Wireless (HP `03F0` DTS revision)**, Cloud Core Wireless, Cloud Flight / Flight S, Cloud Stinger Core / Stinger 2 Wireless, and Cloud II Wired (USB DAC).
-- **Linux Host DSP & Packaging:** PipeWire / EasyEffects integration for host-side EQ and RNNoise mic DSP alongside `.deb` / AppImage releases.
-- **Out of Scope:** Pure 3.5 mm analog headsets without a USB DAC or wireless dongle expose no USB HID interface and cannot be controlled over HID.
-
-## Building & Packaging from Source
-
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/) on Windows 10/11 (`x64`) or Linux (`x64`).
-
-```powershell
-git clone [https://github.com/omarafifi-1/Ungenuity.git](https://github.com/omarafifi-1/Ungenuity.git)
-cd Ungenuity
-dotnet build Ungenuity.sln
-dotnet vstest tests/Ungenuity.Tests/bin/Debug/net10.0-windows/Ungenuity.Tests.dll
-dotnet run --project src/Ungenuity.App.Avalonia
+```bash
+nix develop
+dotnet build src/Ungenuity.App.Avalonia/Ungenuity.App.Avalonia.csproj -c Release
+dotnet test tests/Ungenuity.Linux.Tests/Ungenuity.Linux.Tests.csproj -c Release
+nix build .#default
 ```
 
-### Automated Release Build (Windows `x64`)
+Linux-specific code lives in `src/Ungenuity.Audio.Linux`:
 
-Versions are managed centrally in `Directory.Build.props` and picked up by the app, Inno Setup installer, and release packager:
+- `LinuxAudioEndpointService` — PipeWire endpoints, volume, mute and change notifications via `pactl`
+- `LinuxPipeWireConfigBuilder` — generates standalone PipeWire filter-chain configs for playback EQ
+  and microphone DSP
+- `LinuxPipeWireDspConfigWriter` — owns the `pipewire -c <config>` helper processes, switches the
+  default sink/source to virtual nodes and restores them on exit
+- `LinuxSpatialAudioService` — reports spatial virtualization as unavailable for now
+- `LinuxAudioPrerequisitesChecker` — diagnostics for PipeWire and RNNoise plugin availability
 
-```powershell
-# Runs unit tests, single-file publish, portable ZIP, Inno Setup installer, and SHA256SUMS.txt
-# Requires Inno Setup 6.6+ / 7 (ISCC.exe)
-.\scripts\build-release.ps1 -Version 2.4.0
-```
+The Linux test project uses no headset or audio server: config generation and `pactl` JSON parsing are
+covered by unit tests (`tests/Ungenuity.Linux.Tests`). The upstream Windows test project
+(`tests/Ungenuity.Tests`) remains in the repository and targets `net10.0-windows`.
 
-<details>
-<summary>Manual Publish Commands &amp; Project Layout</summary>
+## Credits and license
 
-```powershell
-# Windows x64 (single-file self-contained Ungenuity.exe)
-dotnet publish src/Ungenuity.App.Avalonia/Ungenuity.App.Avalonia.csproj -c Release -f net10.0-windows -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugSymbols=false -p:DebugType=none
+Based on [Ungenuity](https://github.com/omarafifi-1/Ungenuity) by omarafifi-1 (GPL-3.0). Protocol
+research and credits: [cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) (Unlicense),
+[HyperHeadset](https://github.com/LennardKittner/HyperHeadset) (MIT),
+[HeadsetControl #486](https://github.com/Sapd/HeadsetControl/issues/486) and
+[HaloBattery](https://github.com/HeyOkay/HaloBattery) (MIT).
 
-# Linux x64 (framework-dependent)
-dotnet publish src/Ungenuity.App.Avalonia/Ungenuity.App.Avalonia.csproj -c Release -f net10.0-windows -r linux-x64 --self-contained false
-```
-
-- `Directory.Build.props` — Single-source-of-truth MSBuild version metadata shared across projects, installer, and release scripts.
-- `src/Ungenuity.Core` — Domain models, `HeadsetCapabilities`, `HeadsetAudioTarget`, keybind contracts, and driver/service interfaces.
-- `src/Ungenuity.Presentation` — Shared cross-platform MVVM ViewModels and presentation services.
-- `src/Ungenuity.Hardware.Hid` — HidSharp Feature & Interrupt transports (`HidInterruptSession`), Windows overlapped single-handle HID transport (`KingstonHidSession`), `FileHidTraceLogger`, `HeadsetDriverRegistry`, and HyperX drivers (`Cloud3Wired`, `Cloud3Wireless`, `Cloud3SWireless`, `CloudAlphaWireless`, `Cloud2WirelessKingston`).
-- `src/Ungenuity.Audio.Windows` — Atomic Equalizer APO writer (`{ENDPOINT_GUID}` scoping), NAudio MTA COM dispatcher, synthesized PCM confirmation cues, locale-independent endpoint matching, `SpatialAudioService`, and JSON profile storage.
-- `src/Ungenuity.App.Avalonia` — Primary cross-platform Avalonia 12 desktop client (`win-x64` & `linux-x64`), passive Win32 Raw Input (`RIDEV_INPUTSINK`) global keybinds, system tray, and single-instance coordinator.
-- `src/Ungenuity.App` — Legacy WPF Windows client retained as a fallback.
-- `tests/Ungenuity.Tests` — Unit, architecture-boundary, version-invariant, keybind, single-instance, and COM regression tests.
-- `installer/Ungenuity.iss` & `scripts/build-release.ps1` — Inno Setup installer and test-gated release packager.
-
-</details>
-
-## Third-Party Components & Attribution
-
-Ungenuity does **not** bundle third-party binaries in this repository or its release archives. Optional companion tools installed via the Windows setup wizard are downloaded directly from their official maintainers:
-
-- **Equalizer APO** — [`GPL-2.0-or-later`](https://sourceforge.net/projects/equalizerapo/)
-- **RNNoise VST (`noise-suppression-for-voice`)** — [`GPL-3.0-only`](https://github.com/werman/noise-suppression-for-voice)
-- **NirSoft SoundVolumeView** — Freeware ([nirsoft.net](https://www.nirsoft.net/utils/sound_volume_view.html))
-
-USB HID protocol constants in Ungenuity incorporate community reverse-engineering from [HyperHeadset](https://github.com/LennardKittner/HyperHeadset) (MIT), [HyperXWM](https://github.com/Icosane/HyperXWM) (MIT), [HaloBattery](https://github.com/HeyOkay/HaloBattery) (MIT), [cloud3s-web-control](https://github.com/nicolai-b/cloud3s-web-control) (MIT / Public Domain), and [HeadsetControl #486](https://github.com/Sapd/HeadsetControl/issues/486).
-
-## Disclaimer & License
-
-Ungenuity is an independent open-source project and is not affiliated with, endorsed by, or sponsored by HP Inc. or HyperX.
-
-Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENCE).
+This project is licensed under the GNU General Public License v3.0 — see [LICENCE](LICENCE).

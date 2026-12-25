@@ -644,7 +644,7 @@ public sealed partial class MicrophoneViewModel : ObservableObject, IDisposable
             else
             {
                 ReportStatus(
-                    "Equalizer APO Write Failed",
+                    "PC Audio DSP Write Failed",
                     result.ErrorMessage ?? "Unable to write microphone DSP config.",
                     isError: true);
             }

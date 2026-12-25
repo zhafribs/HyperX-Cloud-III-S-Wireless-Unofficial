@@ -22,7 +22,7 @@
         <StackPanel Spacing="16">
           <TextBlock Classes="secondary-text"
                      TextWrapping="Wrap"
-                     Text="Select how Windows Spatial Sound or Equalizer APO renders virtual surround positioning for your headset." />
+                     Text="Select how spatial virtualization renders surround positioning for your headset. Windows Sonic and DTS Headphone:X are Windows-only; the Linux backend currently stays Off." />
 
           <!-- >= 46px SegmentedModePill -->
           <controls:SegmentedModePill SelectedIndex="{Binding SpatialAudio.SelectedModeIndex, Mode=TwoWay}">

@@ -15,7 +15,7 @@ namespace Ungenuity.App.Avalonia.Services;
 public sealed class AvaloniaPlatformShellService : IPlatformShellService
 {
     public const string MinimizedArgument = AvaloniaCommandLineOptions.MinimizedArgument;
-    public const string LinuxDesktopFileName = "ungenuity.desktop";
+    public const string LinuxDesktopFileName = "hyperx-cloud3s-unofficial.desktop";
 
     private readonly Func<TopLevel?> _topLevelProvider;
     private readonly Action? _onShowMainWindow;
@@ -106,10 +106,10 @@ public sealed class AvaloniaPlatformShellService : IPlatformShellService
             '\n',
             "[Desktop Entry]",
             "Type=Application",
-            "Name=Ungenuity",
-            "Comment=HyperX Cloud III Audio Control",
+            "Name=HyperX Cloud III S Wireless - Unofficial",
+            "Comment=Unofficial Linux control panel for the HyperX Cloud III S Wireless",
             $"Exec={execCommand}",
-            "Icon=ungenuity",
+            "Icon=hyperx-cloud3s-unofficial",
             "Terminal=false",
             "X-GNOME-Autostart-enabled=true",
             string.Empty);
@@ -343,9 +343,13 @@ public sealed class AvaloniaPlatformShellService : IPlatformShellService
 
     private static string ResolveExecutablePath(string? executablePathOverride)
     {
-        string? resolved = !string.IsNullOrWhiteSpace(executablePathOverride)
-            ? executablePathOverride.Trim().Trim('"')
-            : Environment.ProcessPath;
+        string? resolved = Environment.GetEnvironmentVariable("HYPRX_EXECUTABLE");
+        if (string.IsNullOrWhiteSpace(resolved))
+        {
+            resolved = !string.IsNullOrWhiteSpace(executablePathOverride)
+                ? executablePathOverride.Trim().Trim('"')
+                : Environment.ProcessPath;
+        }
 
         if (string.IsNullOrWhiteSpace(resolved) && !string.IsNullOrWhiteSpace(AppContext.BaseDirectory))
         {

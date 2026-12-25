@@ -32,7 +32,7 @@
                     <TextBlock Classes="label-text" Text="Launch on Startup" />
                     <TextBlock Classes="secondary-text"
                                TextWrapping="Wrap"
-                               Text="Start Ungenuity automatically on sign-in and restore your active profile." />
+                               Text="Start Cloud III S Control automatically on sign-in and restore your active profile." />
                   </StackPanel>
                   <ToggleSwitch Grid.Column="1"
                                 VerticalAlignment="Center"
@@ -81,7 +81,7 @@
                   <TextBlock Classes="label-text" Text="Minimize to System Tray" />
                   <TextBlock Classes="secondary-text"
                              TextWrapping="Wrap"
-                             Text="Closing the window keeps Ungenuity active in the notification area with zero meter polling." />
+                             Text="Closing the window keeps Cloud III S Control running in the background with zero meter polling." />
                 </StackPanel>
                 <controls:StatusPill Grid.Column="1"
                                      Classes="compact"
@@ -284,7 +284,7 @@
 
       <!-- Right Column: Card 2 — Audio Engine & Equalizer APO -->
       <controls:CardContainer Grid.Column="1"
-                              Header="AUDIO ENGINE &amp; EQUALIZER APO"
+                              Header="AUDIO ENGINE &amp; PC DSP"
                               Padding="{DynamicResource PageCardPadding}">
         <controls:CardContainer.HeaderRight>
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -323,7 +323,7 @@
 
         <StackPanel Spacing="10">
 
-          <!-- Check 1: Equalizer APO Installed -->
+          <!-- Check 1: Platform DSP Engine -->
           <Border Background="{DynamicResource BgGraphWell}"
                   BorderBrush="{DynamicResource BorderSubtle}"
                   BorderThickness="1"
@@ -331,7 +331,7 @@
                   Padding="12,10">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Classes="label-text" Text="Equalizer APO" />
+                <TextBlock Classes="label-text" Text="{Binding DeviceDiagnostics.AudioEngineName}" />
                 <TextBlock Classes="metric-sm"
                            Text="{Binding DeviceDiagnostics.EqualizerApoPathDisplay}"
                            ToolTip.Tip="{Binding DeviceDiagnostics.EqualizerApoPathDisplay}"
@@ -354,7 +354,8 @@
                   BorderBrush="{DynamicResource BorderSubtle}"
                   BorderThickness="1"
                   CornerRadius="{DynamicResource RadiusControl}"
-                  Padding="12,10">
+                  Padding="12,10"
+                  IsVisible="{Binding !DeviceDiagnostics.IsPipeWireBackend}">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                 <TextBlock Classes="label-text" Text="Playback &amp; Capture Hooks" />
@@ -382,7 +383,7 @@
                   Padding="12,10">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
               <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Classes="label-text" Text="RNNoise VST2 Plugin" />
+                <TextBlock Classes="label-text" Text="{Binding DeviceDiagnostics.RnNoiseDisplayLabel}" />
                 <TextBlock Classes="metric-sm"
                            Text="{Binding DeviceDiagnostics.RnNoisePluginPathDisplay}"
                            ToolTip.Tip="{Binding DeviceDiagnostics.RnNoisePluginPathDisplay}"
@@ -400,7 +401,8 @@
                   BorderBrush="{DynamicResource BorderSubtle}"
                   BorderThickness="1"
                   CornerRadius="{DynamicResource RadiusControl}"
-                  Padding="12,10">
+                  Padding="12,10"
+                  IsVisible="{Binding !DeviceDiagnostics.IsPipeWireBackend}">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                 <TextBlock Classes="label-text" Text="SoundVolumeView.exe" />
@@ -460,7 +462,8 @@
                   BorderThickness="1"
                   CornerRadius="{DynamicResource RadiusControl}"
                   Padding="14,12"
-                  Margin="0,2,0,0">
+                  Margin="0,2,0,0"
+                  IsVisible="{Binding !DeviceDiagnostics.IsPipeWireBackend}">
             <StackPanel Spacing="6">
               <TextBlock Classes="card-header" Text="WINDOWS AUDIO CHECKLIST" />
               <TextBlock Classes="secondary-text"
@@ -469,6 +472,28 @@
               <TextBlock Classes="secondary-text"
                          TextWrapping="Wrap"
                          Text="• Keep Audio Enhancements set to Device Default Effects on both Playback and Microphone endpoints." />
+            </StackPanel>
+          </Border>
+
+          <!-- Linux PipeWire Checklist -->
+          <Border Background="{DynamicResource BgGraphWell}"
+                  BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource RadiusControl}"
+                  Padding="14,12"
+                  Margin="0,2,0,0"
+                  IsVisible="{Binding DeviceDiagnostics.IsPipeWireBackend}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="card-header" Text="LINUX / PIPEWIRE CHECKLIST" />
+              <TextBlock Classes="secondary-text"
+                         TextWrapping="Wrap"
+                         Text="• Keep the headset in 2.4 GHz dongle mode; Bluetooth has no HID control channel." />
+              <TextBlock Classes="secondary-text"
+                         TextWrapping="Wrap"
+                         Text="• Software EQ and microphone DSP use PipeWire filter chains and the RNNoise LADSPA plugin (rnnoise-plugin)." />
+              <TextBlock Classes="secondary-text"
+                         TextWrapping="Wrap"
+                         Text="• If battery reads time out while video/sidetone still work, add usbcore.quirks=03f0:06be:r (or 03f0:02cc:r) to kernel params and replug the dongle." />
             </StackPanel>
           </Border>
 

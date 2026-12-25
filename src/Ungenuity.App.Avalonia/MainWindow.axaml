@@ -44,8 +44,8 @@
                                       Height="32"
                                       Variant="FullColor" />
               <StackPanel VerticalAlignment="Center" Spacing="1">
-                <TextBlock Classes="title-brand" Text="ungenuity" />
-                <TextBlock Classes="subtitle-brand" Text="AUDIO CONTROL" />
+                <TextBlock Classes="title-brand" Text="Cloud III S" />
+                <TextBlock Classes="subtitle-brand" Text="UNOFFICIAL CONTROL" />
               </StackPanel>
             </StackPanel>
           </Border>

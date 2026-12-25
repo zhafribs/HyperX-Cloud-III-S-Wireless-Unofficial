@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Ungenuity.Audio.Linux</RootNamespace>
+    <AssemblyName>Ungenuity.Audio.Linux</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ungenuity.Core\Ungenuity.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ungenuity.Linux.Tests" />
+  </ItemGroup>
+
+</Project>

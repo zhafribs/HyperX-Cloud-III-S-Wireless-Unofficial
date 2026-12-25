@@ -393,7 +393,7 @@
                 BorderThickness="0,0,0,1"
                 Padding="0,8">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Grid.Column="0" Classes="muted-text" VerticalAlignment="Center" Text="Equalizer APO" />
+            <TextBlock Grid.Column="0" Classes="muted-text" VerticalAlignment="Center" Text="{Binding DeviceDiagnostics.AudioEngineName}" />
             <TextBlock Grid.Column="1" Classes="metric-sm" VerticalAlignment="Center" Text="{Binding EqStatusLabel}" />
           </Grid>
         </Border>

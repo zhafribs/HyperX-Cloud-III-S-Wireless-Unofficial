@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -22,6 +23,8 @@ public sealed class App : Application
     private MainViewModel? _mainViewModel;
     private MainWindow? _mainWindow;
     private AvaloniaTrayService? _trayService;
+    private PosixSignalRegistration? _sigTermRegistration;
+    private PosixSignalRegistration? _sigIntRegistration;
     private bool _isExiting;
 
     internal static void SetSingleInstanceCoordinator(SingleInstanceCoordinator coordinator)
@@ -50,7 +53,7 @@ public sealed class App : Application
             {
                 desktop.MainWindow = new Window
                 {
-                    Title = "Ungenuity — Design System Gallery",
+                    Title = "Cloud III S Control — Design System Gallery",
                     Icon = AvaloniaTrayIconFactory.CreateAppWindowIcon(this),
                     Width = 1280,
                     Height = 800,
@@ -108,6 +111,20 @@ public sealed class App : Application
 
             desktop.ShutdownRequested += OnDesktopShutdownRequested;
             desktop.Exit += OnDesktopExit;
+
+            if (OperatingSystem.IsLinux())
+            {
+                _sigTermRegistration = PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx =>
+                {
+                    ctx.Cancel = true;
+                    Dispatcher.UIThread.Post(() => desktop.Shutdown(0));
+                });
+                _sigIntRegistration = PosixSignalRegistration.Create(PosixSignal.SIGINT, ctx =>
+                {
+                    ctx.Cancel = true;
+                    Dispatcher.UIThread.Post(() => desktop.Shutdown(0));
+                });
+            }
 
             if (!options.StartMinimized)
             {
@@ -263,6 +280,11 @@ public sealed class App : Application
         }
 
         _isExiting = true;
+
+        _sigTermRegistration?.Dispose();
+        _sigTermRegistration = null;
+        _sigIntRegistration?.Dispose();
+        _sigIntRegistration = null;
 
         _trayService?.Dispose();
         _trayService = null;

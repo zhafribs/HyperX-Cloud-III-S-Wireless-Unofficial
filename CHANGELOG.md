@@ -2,6 +2,30 @@
 
 All notable changes to **Ungenuity** are documented in this file.
 
+## [Linux fork 2.4.0-linux.1] - 2026-12-25
+
+Forked as **HyperX Cloud III S Wireless - Unofficial** from Ungenuity v2.4.0.
+
+### Added
+- **Linux PipeWire audio backend (`Ungenuity.Audio.Linux`):** endpoint discovery, playback/microphone volume and mute through `pactl`, change notifications, and graceful restore of default sink/source.
+- **PipeWire filter-chain DSP:** 10-band software playback EQ with automatic preamp headroom, plus microphone RNNoise suppression, high-pass filter, 3-band voice EQ and mic gain. Helper processes are cleaned up on graceful exit and orphaned processes are reaped on next launch.
+- **Linux diagnostics:** PipeWire + RNNoise LADSPA availability checks, Linux-specific Settings checklist, and engine-neutral error messages.
+- **Linux tray behavior:** the tray icon is hidden until a headset connects and appears while connected.
+- **Nix flake, package and NixOS module:** `nix build`, `nix develop`, desktop entry, udev rules, optional `usbcore.quirks=03f0:06be:r,03f0:02cc:r` kernel quirk, `rnnoise-plugin` wiring and wrapper environment.
+- **Graceful SIGTERM/SIGINT handling** so stopping the app restores PipeWire defaults and stops filter chains.
+- **Linux test project** (`tests/Ungenuity.Linux.Tests`) covering PipeWire config generation and `pactl` JSON parsing.
+
+### Changed
+- Branding/repo presentation focused on the HyperX Cloud III S Wireless - Unofficial fork while retaining upstream drivers and Windows code paths.
+- `AudioDiagnosticStatus` now carries `EngineDisplayName`, letting the UI show PipeWire on Linux and Equalizer APO on Windows.
+- Linux hardware playback and capture run through the PipeWire backend while the upstream Windows Equalizer APO/NAudio path is unchanged.
+
+### Known limitations
+- Spatial audio (DTS Headphone:X, Windows Sonic, HeSuVi) is reported unavailable on Linux.
+- Global custom keybinds and in-app updates remain Windows-only; update through NixOS on Linux.
+- Firmware flashing is intentionally not implemented.
+- Live mic peak metering on Linux is not wired to PipeWire yet.
+
 ## [2.4.0] - 2026-12-24
 
 ### Added
