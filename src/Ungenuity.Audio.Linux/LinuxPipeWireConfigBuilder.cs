@@ -458,16 +458,17 @@ public static class LinuxPipeWireConfigBuilder
             sb.AppendLine("        ]");
         }
 
-        sb.AppendLine("      }");
         if (graphInputs is { Count: > 0 })
         {
-            sb.AppendLine($"      inputs = [ {string.Join(" ", graphInputs.Select(p => $"\"{p}\""))} ]");
+            sb.AppendLine($"        inputs = [ {string.Join(" ", graphInputs.Select(p => $"\"{p}\""))} ]");
         }
 
         if (graphOutputs is { Count: > 0 })
         {
-            sb.AppendLine($"      outputs = [ {string.Join(" ", graphOutputs.Select(p => $"\"{p}\""))} ]");
+            sb.AppendLine($"        outputs = [ {string.Join(" ", graphOutputs.Select(p => $"\"{p}\""))} ]");
         }
+
+        sb.AppendLine("      }");
 
         if (audioChannels.HasValue && !string.IsNullOrWhiteSpace(audioPosition))
         {

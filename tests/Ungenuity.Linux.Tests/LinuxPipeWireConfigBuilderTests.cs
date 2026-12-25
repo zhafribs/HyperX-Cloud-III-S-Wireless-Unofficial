@@ -95,6 +95,14 @@ public sealed class LinuxPipeWireConfigBuilderTests
             Assert.Contains("outputs = [ \"mixL:Out\" \"mixR:Out\" ]", config);
             Assert.Contains("target.object = \"alsa_output.headset\"", config);
             Assert.DoesNotContain("postPre", config);
+
+            // inputs/outputs must be inside filter.graph, before capture.props.
+            int inputsIndex = config.IndexOf("inputs =", StringComparison.Ordinal);
+            int outputsIndex = config.IndexOf("outputs =", StringComparison.Ordinal);
+            int captureIndex = config.IndexOf("capture.props =", StringComparison.Ordinal);
+            Assert.True(inputsIndex > config.IndexOf("filter.graph", StringComparison.Ordinal));
+            Assert.True(outputsIndex > inputsIndex);
+            Assert.True(captureIndex > outputsIndex);
         }
         finally
         {
